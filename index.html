@@ -355,6 +355,14 @@
             </div>
           </div>
 
+          <div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+            <div class="flex gap-2 flex-1">
+              <input type="text" id="reset-search" oninput="renderResetTable()" onkeydown="if(event.key==='Enter'){event.preventDefault();renderResetTable();}" placeholder="Cari nama atau NISN siswa..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <button type="button" onclick="renderResetTable()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition cursor-pointer touch-manipulation"><i class="fa-solid fa-magnifying-glass"></i> Cari</button>
+            </div>
+            <button type="button" onclick="executeResetAll()" class="bg-rose-700 hover:bg-rose-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition cursor-pointer touch-manipulation"><i class="fa-solid fa-triangle-exclamation"></i> Reset Semua (Kelas &amp; Mapel Terpilih)</button>
+          </div>
+
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-left text-slate-600">
               <thead class="text-slate-700 uppercase bg-slate-100">
@@ -585,7 +593,7 @@
     <!-- ADAPTER SUPABASE: menggantikan google.script.run (tampilan & logika lain tidak berubah) -->
   <script>
     const SB_URL = 'https://ertgpfkkhfcqrlcztaxt.supabase.co';
-    const SB_KEY = 'sb_publishable_gepdPogMj8J-miJHfBy3-A_fdcSeWAc'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
+    const SB_KEY = 'PASTE_PUBLISHABLE_KEY_DI_SINI'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
     let ADM = '';
     const MP = {};
     const up = s => String(s).trim().toUpperCase();
@@ -622,6 +630,7 @@
       getExamResultsForAdmin: (k, m) => rpc('cbt_admin_results', { p_admin: ADM, p_kelas: k, p_mapel: m }),
       getMapelPasswordsForAdmin: () => rpc('cbt_admin_mapel', { p_admin: ADM }),
       updateMapelPassword: (k, p) => rpc('cbt_admin_set_pass', { p_admin: ADM, p_kode: k, p_pass: p }),
+      resetAllExam: (k, m) => rpc('cbt_admin_reset_all', { p_admin: ADM, p_kelas: k, p_kode: m }),
       resetStudentExam: (n, k, m, nm) => rpc('cbt_admin_reset', { p_admin: ADM, p_nisn: n, p_kelas: k, p_kode: m, p_nama: nm }),
       getStudentStatusForReset: (k, m) => rpc('cbt_admin_reset_list', { p_admin: ADM, p_kelas: k, p_kode: m }),
       saveSingleQuestion: q => rpc('cbt_admin_save_question', { p_admin: ADM, p_q: q }),
@@ -1255,7 +1264,12 @@
       return a.map(k => m[String(k).toUpperCase()] || k).join('; ');
     }
 
+    let sedangMengirim = false;
+
     function executeSubmitExam() {
+      if (sedangMengirim) return;
+      sedangMengirim = true;
+      document.querySelectorAll('button[onclick="confirmSubmitExam()"]').forEach(b => { b.disabled = true; b.dataset.h = b.innerHTML; b.innerHTML = '<span>Mengirim...</span>'; });
       clearInterval(timerInterval);
 
       const payload = {
@@ -1331,8 +1345,15 @@
             }
 
           } else {
+            sedangMengirim = false;
+            document.querySelectorAll('button[onclick="confirmSubmitExam()"]').forEach(b => { b.disabled = false; if (b.dataset.h) b.innerHTML = b.dataset.h; });
             alert(res.message);
           }
+        })
+        .withFailureHandler(function(err) {
+          sedangMengirim = false;
+          document.querySelectorAll('button[onclick="confirmSubmitExam()"]').forEach(b => { b.disabled = false; if (b.dataset.h) b.innerHTML = b.dataset.h; });
+          alert('Gagal mengirim jawaban: ' + err + '\nPeriksa koneksi internet lalu tekan tombol Selesai lagi. Jawaban Anda masih tersimpan.');
         })
         .submitStudentExam(payload);
     }
@@ -1385,43 +1406,87 @@
       else if (sub === 'pass') loadMapelPassTableAdmin();
     }
 
+    let resetListCache = [];
+
     function loadResetStudentTable() {
       const kelas = document.getElementById('reset-filter-kelas').value;
       const mapel = document.getElementById('reset-filter-mapel').value;
 
       google.script.run
         .withSuccessHandler(function(list) {
-          const tbody = document.getElementById('table-reset-body');
-          tbody.innerHTML = '';
-          if (list.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-slate-400">Tidak ada data siswa / hasil ujian untuk filter ini.</td></tr>`;
-            return;
-          }
-
-          list.forEach(item => {
-            const tr = document.createElement('tr');
-            tr.className = "hover:bg-slate-50";
-            tr.innerHTML = `
-              <td class="px-3 py-2 font-mono">${item.nisn}</td>
-              <td class="px-3 py-2 font-medium text-slate-800">${item.nama}</td>
-              <td class="px-3 py-2">${item.kelas}</td>
-              <td class="px-3 py-2 font-semibold text-indigo-600">${item.mapel}</td>
-              <td class="px-3 py-2 text-center">
-                ${item.sudahUjian 
-                  ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Sudah Ujian</span>'
-                  : '<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Belum Ujian</span>'}
-              </td>
-              <td class="px-3 py-2 text-center font-bold text-slate-700">${item.nilai}</td>
-              <td class="px-3 py-2 text-center">
-                ${item.sudahUjian 
-                  ? `<button type="button" onclick="executeResetStudent('${item.nisn}', '${item.kelas}', '${item.mapel}', '${item.nama}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow transition cursor-pointer touch-manipulation">Reset Ujian</button>`
-                  : `<button type="button" disabled class="bg-slate-200 text-slate-400 px-2.5 py-1 rounded text-[11px] font-bold cursor-not-allowed">Reset</button>`}
-              </td>
-            `;
-            tbody.appendChild(tr);
-          });
+          resetListCache = list || [];
+          renderResetTable();
         })
         .getStudentStatusForReset(kelas, mapel);
+    }
+
+    function renderResetTable() {
+      const tbody = document.getElementById('table-reset-body');
+      const q = (document.getElementById('reset-search').value || '').trim().toLowerCase();
+      const list = resetListCache.filter(it => !q || String(it.nama).toLowerCase().includes(q) || String(it.nisn).includes(q));
+      tbody.innerHTML = '';
+      if (list.length === 0) {
+        const msg = q ? 'Tidak ada siswa yang cocok dengan pencarian.' : 'Tidak ada data siswa / hasil ujian untuk filter ini.';
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-slate-400">${msg}</td></tr>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50";
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-mono">${item.nisn}</td>
+          <td class="px-3 py-2 font-medium text-slate-800">${item.nama}</td>
+          <td class="px-3 py-2">${item.kelas}</td>
+          <td class="px-3 py-2 font-semibold text-indigo-600">${item.mapel}</td>
+          <td class="px-3 py-2 text-center">
+            ${item.sudahUjian
+              ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Sudah Ujian</span>'
+              : '<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Belum Ujian</span>'}
+          </td>
+          <td class="px-3 py-2 text-center font-bold text-slate-700">${item.nilai}</td>
+          <td class="px-3 py-2 text-center"></td>
+        `;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (item.sudahUjian) {
+          btn.textContent = 'Reset Ujian';
+          btn.className = 'bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow transition cursor-pointer touch-manipulation';
+          btn.addEventListener('click', () => executeResetStudent(item.nisn, item.kelas, item.mapel, item.nama));
+        } else {
+          btn.textContent = 'Reset';
+          btn.disabled = true;
+          btn.className = 'bg-slate-200 text-slate-400 px-2.5 py-1 rounded text-[11px] font-bold cursor-not-allowed';
+        }
+        tr.lastElementChild.appendChild(btn);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function executeResetAll() {
+      const kelas = document.getElementById('reset-filter-kelas').value;
+      const mapel = document.getElementById('reset-filter-mapel').value;
+      if (mapel === 'ALL') {
+        alert('Pilih satu mata pelajaran terlebih dahulu (bukan "Semua Mapel") untuk memakai Reset Semua.');
+        return;
+      }
+      const jml = resetListCache.filter(it => it.sudahUjian).length;
+      if (jml === 0) {
+        alert('Tidak ada siswa yang sudah mengerjakan ujian ' + mapel + ' di kelas ' + kelas + '.');
+        return;
+      }
+      if (!confirm(`PERINGATAN!\nAnda akan MERESET UJIAN ${mapel} untuk SEMUA siswa kelas ${kelas} (${jml} siswa sudah mengerjakan).\nSemua nilai mapel ini di kelas ${kelas} akan dihapus dan siswa dapat mengulang ujian.\n\nLanjutkan?`)) return;
+      const kode = prompt(`Ketik RESET (huruf besar) untuk mengonfirmasi reset ${mapel} kelas ${kelas}:`);
+      if (!kode || kode.trim().toUpperCase() !== 'RESET') {
+        alert('Reset dibatalkan.');
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          alert(res.message);
+          loadResetStudentTable();
+        })
+        .resetAllExam(kelas, mapel);
     }
 
     function executeResetStudent(nisn, kelas, mapel, nama) {

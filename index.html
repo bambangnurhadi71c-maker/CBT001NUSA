@@ -585,7 +585,7 @@
     <!-- ADAPTER SUPABASE: menggantikan google.script.run (tampilan & logika lain tidak berubah) -->
   <script>
     const SB_URL = 'https://ertgpfkkhfcqrlcztaxt.supabase.co';
-    const SB_KEY = 'sb_publishable_gepdPogMj8J-miJHfBy3-A_fdcSeWAc'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
+    const SB_KEY = 'PASTE_PUBLISHABLE_KEY_DI_SINI'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
     let ADM = '';
     const MP = {};
     const up = s => String(s).trim().toUpperCase();
@@ -1019,6 +1019,10 @@
         ];
         let currentAnsArr = studentAnswers[q.id] || [];
         if (typeof currentAnsArr === 'string') currentAnsArr = currentAnsArr.split(',').map(s=>s.trim());
+        const hint = document.createElement('div');
+        hint.className = 'text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2';
+        hint.innerText = 'Soal ini memiliki lebih dari satu jawaban benar. Centang semua jawaban yang benar.';
+        optContainer.appendChild(hint);
 
         ops.forEach(op => {
           if (!op.val) return;
@@ -1029,7 +1033,6 @@
           }`;
           div.innerHTML = `
             <input type="checkbox" value="${op.key}" ${isChecked ? 'checked' : ''} onchange="saveAnswerComplex('${q.id}', '${op.key}', this.checked)" class="w-4 h-4 text-indigo-600 rounded">
-            <span class="w-6 h-6 rounded-full bg-slate-200 text-xs flex items-center justify-center font-bold">${op.key}</span>
             <span class="text-sm text-slate-700">${op.val}</span>
           `;
           optContainer.appendChild(div);
@@ -1235,6 +1238,23 @@
       }
     }
 
+    function opsiTeks(item) {
+      const q = examQuestions.find(x => x.id === item.id);
+      if (!q || (q.jenis || '').toUpperCase() !== 'PG_KOMPLEKS') return null;
+      return { A: q.opsiA, B: q.opsiB, C: q.opsiC, D: q.opsiD };
+    }
+    function kunciTampil(item) {
+      const m = opsiTeks(item);
+      if (!m) return item.kunci;
+      return String(item.kunci).split(',').map(x => x.trim()).filter(Boolean).map(k => m[k] || k).join('; ');
+    }
+    function jawabTampil(item, fallback) {
+      const m = opsiTeks(item);
+      if (!m) return fallback;
+      const a = Array.isArray(item.jawabanSiswa) ? item.jawabanSiswa : String(item.jawabanSiswa || '').split(',').map(x => x.trim()).filter(Boolean);
+      return a.map(k => m[String(k).toUpperCase()] || k).join('; ');
+    }
+
     function executeSubmitExam() {
       clearInterval(timerInterval);
 
@@ -1292,8 +1312,8 @@
                     <span class="bg-rose-100 px-2 py-0.5 rounded text-[10px]">Jawaban Salah</span>
                   </div>
                   <div class="text-slate-700 font-medium">${item.teksSoal}</div>
-                  <div class="text-slate-500"><strong>Jawaban Kamu:</strong> <span class="line-through text-rose-600">${displayJawab || 'Kosong'}</span></div>
-                  <div class="text-emerald-700"><strong>Kunci Jawaban:</strong> ${item.kunci}</div>
+                  <div class="text-slate-500"><strong>Jawaban Kamu:</strong> <span class="line-through text-rose-600">${jawabTampil(item, displayJawab) || 'Kosong'}</span></div>
+                  <div class="text-emerald-700"><strong>Kunci Jawaban:</strong> ${kunciTampil(item)}</div>
                   <div class="bg-amber-50 border border-amber-200 p-2 rounded text-amber-900 mt-1">
                     <strong>💡 Pembahasan:</strong> ${item.pembahasan || 'Tidak ada catatan pembahasan khusus.'}
                   </div>

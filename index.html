@@ -942,10 +942,10 @@
       examQuestions.forEach((q, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        const isAnswered = studentAnswers[q.id] !== undefined && studentAnswers[q.id] !== '' && !studentAnswers[q.id]._incomplete;
+        const a = studentAnswers[q.id]; const isAnswered = a !== undefined && a !== null && a !== '' && !(Array.isArray(a) && a.length === 0) && !(typeof a === 'object' && a._incomplete);
         btn.className = `py-2 rounded font-bold text-xs transition cursor-pointer touch-manipulation ${
           idx === currentQuestionIndex
-            ? 'bg-amber-400 text-slate-900 border-2 border-amber-600'
+            ? (isAnswered ? 'bg-indigo-600 text-white border-2 border-amber-400 ring-2 ring-amber-300' : 'bg-amber-400 text-slate-900 border-2 border-amber-600')
             : isAnswered ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
         }`;
         btn.innerText = q.no;

@@ -1172,7 +1172,7 @@
       
       const q = examQuestions.find(x => x.id === qId);
       const totalPairs = [q.opsiA, q.opsiB, q.opsiC, q.opsiD].filter(o => o && o.includes('|')).length;
-      const answeredCount = Object.values(studentAnswers[qId]).filter(v => v !== "").length;
+      const answeredCount = Object.keys(studentAnswers[qId]).filter(k => k !== '_incomplete' && studentAnswers[qId][k] !== "").length;
       
       if (answeredCount !== totalPairs) {
         studentAnswers[qId]._incomplete = true; 

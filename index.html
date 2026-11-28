@@ -969,10 +969,21 @@
       document.getElementById('exam-soal-title').innerText = "Soal No. " + q.no + " dari " + examQuestions.length;
       document.getElementById('exam-jenis-soal').innerText = q.jenis;
 
+      const isTanggapan = jenis === 'SETUJU_TIDAKSETUJU' || jenis === 'BENAR_SALAH';
+
+      // Pisahkan "Petunjuk:" dari stimulus agar tampil di bawah perintah soal
+      let teksStimulus = q.teksStimulus || '';
+      let petunjuk = '';
+      const posPetunjuk = teksStimulus.lastIndexOf('Petunjuk:');
+      if (isTanggapan && posPetunjuk !== -1) {
+        petunjuk = teksStimulus.slice(posPetunjuk).trim();
+        teksStimulus = teksStimulus.slice(0, posPetunjuk).trim();
+      }
+
       const stimContainer = document.getElementById('exam-stimulus-container');
-      if (q.teksStimulus || q.gambarStimulus) {
+      if (teksStimulus || q.gambarStimulus) {
         stimContainer.classList.remove('hidden');
-        document.getElementById('exam-stimulus-text').innerHTML = q.teksStimulus || '';
+        document.getElementById('exam-stimulus-text').innerHTML = teksStimulus;
         const stimImg = document.getElementById('exam-stimulus-img');
         if (q.gambarStimulus) {
           stimImg.src = q.gambarStimulus;
@@ -982,8 +993,9 @@
         stimContainer.classList.add('hidden');
       }
 
-      if (jenis === 'SETUJU_TIDAKSETUJU' || jenis === 'BENAR_SALAH') {
-        document.getElementById('exam-teks-soal').innerHTML = "<span class='text-sm text-slate-500 font-semibold'>Berikan tanggapan untuk setiap pernyataan di bawah ini:</span>";
+      if (isTanggapan) {
+        document.getElementById('exam-teks-soal').innerHTML = "<span class='text-sm text-slate-500 font-semibold'>Berikan tanggapan untuk setiap pernyataan di bawah ini:</span>" +
+          (petunjuk ? "<div class='mt-2 p-3 bg-indigo-50 border-l-4 border-indigo-600 rounded text-slate-800 font-semibold'>" + petunjuk + "</div>" : "");
       } else {
         document.getElementById('exam-teks-soal').innerHTML = q.teksSoal;
       }

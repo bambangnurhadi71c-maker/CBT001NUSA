@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -84,7 +83,7 @@
           </div>
           <div class="bg-red-600 text-white font-mono font-bold px-2 py-1 rounded-lg text-xs md:text-base flex items-center space-x-1 shadow animate-pulse">
             <i class="fa-solid fa-clock"></i>
-            <span id="timer-display">90:00</span>
+            <span id="timer-display">120:00</span>
           </div>
           <button type="button" onclick="confirmSubmitExam()" class="bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs md:text-sm px-2.5 sm:px-3 py-1.5 rounded-lg shadow flex items-center space-x-1 transition cursor-pointer touch-manipulation">
             <i class="fa-solid fa-paper-plane"></i>
@@ -286,7 +285,8 @@
               <tr>
                 <th class="px-4 py-3">Mata Pelajaran</th>
                 <th class="px-4 py-3 text-center">Status Ujian</th>
-                <th class="px-4 py-3 text-center">Nilai Ulang</th>
+                <th class="px-4 py-3 text-center">Nilai Pertama</th>
+                <th class="px-4 py-3 text-center">Nilai Remedial</th>
                 <th class="px-4 py-3 text-center">Waktu Penyerahan</th>
               </tr>
             </thead>
@@ -407,6 +407,7 @@
                 <option value="PAI">Agama</option>
                 <option value="KOD">Koding</option>
               </select>
+              <button type="button" onclick="switchAdminSubTab('remedial')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition cursor-pointer touch-manipulation"><i class="fa-solid fa-rotate-right"></i> Remedial</button>
               <button type="button" onclick="downloadRekapAdmin('excel')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow transition flex items-center gap-1.5">
                 <i class="fa-solid fa-file-excel"></i> Excel (CSV)
               </button>
@@ -424,7 +425,8 @@
                   <th class="px-3 py-2">NISN</th>
                   <th class="px-3 py-2">Nama Siswa</th>
                   <th class="px-3 py-2">Mapel</th>
-                  <th class="px-3 py-2 text-center">Nilai</th>
+                  <th class="px-3 py-2 text-center">Nilai Pertama</th>
+                  <th class="px-3 py-2 text-center">Remedial</th>
                   <th class="px-3 py-2 text-center">B / S</th>
                   <th class="px-3 py-2 text-center">Pelanggaran Tab</th>
                 </tr>
@@ -432,6 +434,44 @@
               <tbody id="table-rekap-body" class="divide-y divide-slate-200">
                 <!-- Render via JS -->
               </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ADMIN SUB-PANEL: REMEDIAL (dibuka dari menu Rekap Nilai) -->
+        <div id="admin-sub-remedial" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <div class="flex flex-col sm:flex-row gap-3 sm:items-center justify-between border-b pb-3">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">Remedial (nilai pertama di bawah 70)</h3>
+              <p class="text-xs text-slate-500">Setiap siswa mendapat 1 kali kesempatan remedial per mapel. Nilai pertama tetap tersimpan, nilai remedial dicatat terpisah.</p>
+            </div>
+            <div class="flex gap-2 flex-wrap">
+              <button type="button" onclick="switchAdminSubTab('rekap')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"><i class="fa-solid fa-arrow-left"></i> Kembali ke Rekap</button>
+              <select id="remedial-filter-kelas" onchange="loadRemedialTable()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="6A">Kelas 6A</option><option value="6B">Kelas 6B</option><option value="6C">Kelas 6C</option>
+              </select>
+              <select id="remedial-filter-mapel" onchange="loadRemedialTable()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold"><option value="ALL">Semua Mapel</option><option value="IPAS">IPAS</option><option value="MTK">Matematika</option><option value="BIN">Bahasa Indonesia</option><option value="SNB">Seni Budaya</option><option value="PKN">Pendidikan Pancasila</option><option value="PJOK">Olahraga</option><option value="PAI">Agama</option><option value="KOD">Koding</option></select>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="remedial-search" oninput="renderRemedialTable()" placeholder="Cari nama atau NISN siswa..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <button type="button" onclick="grantRemedialAll()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer touch-manipulation"><i class="fa-solid fa-users"></i> Beri Remedial ke Semua (Nilai &lt; 70)</button>
+          </div>
+          <p id="remedial-info" class="text-xs text-slate-500"></p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left text-slate-600">
+              <thead class="text-slate-700 uppercase bg-slate-100">
+                <tr>
+                  <th class="px-3 py-2">NISN</th>
+                  <th class="px-3 py-2">Nama Siswa</th>
+                  <th class="px-3 py-2">Mapel</th>
+                  <th class="px-3 py-2 text-center">Nilai Pertama</th>
+                  <th class="px-3 py-2 text-center">Status Remedial</th>
+                  <th class="px-3 py-2 text-center">Nilai Remedial</th>
+                  <th class="px-3 py-2 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="table-remedial-body" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
         </div>
@@ -675,7 +715,7 @@
     <!-- ADAPTER SUPABASE: menggantikan google.script.run (tampilan & logika lain tidak berubah) -->
   <script>
     const SB_URL = 'https://ertgpfkkhfcqrlcztaxt.supabase.co';
-    const SB_KEY = 'sb_publishable_gepdPogMj8J-miJHfBy3-A_fdcSeWAc'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
+    const SB_KEY = 'PASTE_PUBLISHABLE_KEY_DI_SINI'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
     let ADM = '';
     const MP = {};
     const up = s => String(s).trim().toUpperCase();
@@ -713,6 +753,9 @@
       getMapelPasswordsForAdmin: () => rpc('cbt_admin_mapel', { p_admin: ADM }),
       updateMapelPassword: (k, p) => rpc('cbt_admin_set_pass', { p_admin: ADM, p_kode: k, p_pass: p }),
       pindahKelasSiswa: (n, k) => rpc('cbt_admin_siswa_pindah', { p_admin: ADM, p_nisn: n, p_kelas: k }),
+      getRemedialList: (k, m) => rpc('cbt_remedial_list', { p_admin: ADM, p_kelas: k, p_kode: m }),
+      grantRemedialAccess: (k, m, n) => rpc('cbt_remedial_grant', { p_admin: ADM, p_kelas: k, p_kode: m, p_nisn: n || '' }),
+      cancelRemedialAccess: (n, m) => rpc('cbt_remedial_cancel', { p_admin: ADM, p_nisn: n, p_kode: m }),
       addAkunSiswa: (n, nm, k) => rpc('cbt_admin_siswa_add', { p_admin: ADM, p_nisn: n, p_nama: nm, p_kelas: k }),
       updateAkunSiswa: (lama, n, nm, k) => rpc('cbt_admin_siswa_update', { p_admin: ADM, p_nisn_lama: lama, p_nisn: n, p_nama: nm, p_kelas: k }),
       deleteAkunSiswa: (n, h) => rpc('cbt_admin_siswa_delete', { p_admin: ADM, p_nisn: n, p_hapus_hasil: !!h }),
@@ -723,8 +766,8 @@
       getRekapDownloadData: async (k, m, f) => {
         const d = await rpc('cbt_admin_results', { p_admin: ADM, p_kelas: k, p_mapel: m });
         const fn = `Rekap_Nilai_Kelas_${k}_${m}`;
-        const head = ['Waktu Penyerahan', 'NISN', 'Nama Siswa', 'Kelas', 'Mapel', 'Nilai', 'Benar', 'Salah', 'Pelanggaran'];
-        const rows = d.map(r => [r.timestamp, r.nisn, r.nama, r.kelas, r.mapel, r.nilai, r.benar, r.salah, r.pelanggaran]);
+        const head = ['Waktu Penyerahan', 'NISN', 'Nama Siswa', 'Kelas', 'Mapel', 'Nilai Pertama', 'Nilai Remedial', 'Benar', 'Salah', 'Pelanggaran'];
+        const rows = d.map(r => [r.timestamp, r.nisn, r.nama, r.kelas, r.mapel, r.nilai, r.nilaiRemedial ?? '', r.benar, r.salah, r.pelanggaran]);
         if (f === 'excel') {
           const csv = '\ufeff' + head.join(',') + '\n' + rows.map(r => r.map(x => `"${x ?? ''}"`).join(',')).join('\n');
           return { success: true, base64: btoa(unescape(encodeURIComponent(csv))), mimeType: 'text/csv', filename: fn + '.csv' };
@@ -765,7 +808,7 @@
     let currentQuestionIndex = 0;
     let studentAnswers = {};
     let timerInterval = null;
-    let timerSeconds = 90 * 60;
+    let timerSeconds = 120 * 60;
     let tabViolationCount = 0;
 
     // Bersihkan elemen footer sisa / copyright jika disuntikkan oleh wrapper eksternal
@@ -891,7 +934,7 @@
       currentMapel = null;
       examQuestions = [];
       studentAnswers = {};
-      timerSeconds = 90 * 60;
+      timerSeconds = 120 * 60;
       tabViolationCount = 0;
 
       // Sembunyikan semua layar aktif
@@ -931,13 +974,22 @@
             const card = document.createElement('div');
             card.className = "bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between hover:shadow-md transition";
             
-            let statusBadge = m.sudahUjian 
-              ? `<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check-circle"></i> Selesai (Nilai: ${m.nilai})</span>`
-              : `<span class="bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-clock"></i> Belum Ujian</span>`;
+            const remDiizinkan = m.sudahUjian && m.remedial === 'diizinkan';
+            const remSelesai = m.sudahUjian && m.remedial === 'selesai';
+            let statusBadge;
+            if (remDiizinkan) {
+              statusBadge = `<span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-rotate-right"></i> Remedial (Nilai awal: ${m.nilai})</span>`;
+            } else if (remSelesai) {
+              statusBadge = `<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check-circle"></i> Awal: ${m.nilai} | Remedial: ${m.nilaiRemedial}</span>`;
+            } else if (m.sudahUjian) {
+              statusBadge = `<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check-circle"></i> Selesai (Nilai: ${m.nilai})</span>`;
+            } else {
+              statusBadge = `<span class="bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-clock"></i> Belum Ujian</span>`;
+            }
 
-            let actionBtn = m.sudahUjian
-              ? `<button type="button" disabled class="w-full bg-slate-200 text-slate-500 font-bold py-2 rounded-lg text-xs cursor-not-allowed">Sudah Dikerjakan</button>`
-              : `<button type="button" onclick="openPassModal('${m.kode}', '${m.nama}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg text-xs shadow transition cursor-pointer touch-manipulation">Mulai Ujian</button>`;
+            let actionBtn = (!m.sudahUjian || remDiizinkan)
+              ? `<button type="button" onclick="openPassModal('${m.kode}', '${m.nama}${remDiizinkan ? ' (Remedial)' : ''}')" class="w-full ${remDiizinkan ? 'bg-orange-500 hover:bg-orange-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white font-bold py-2 rounded-lg text-xs shadow transition cursor-pointer touch-manipulation">${remDiizinkan ? 'Mulai Remedial' : 'Mulai Ujian'}</button>`
+              : `<button type="button" disabled class="w-full bg-slate-200 text-slate-500 font-bold py-2 rounded-lg text-xs cursor-not-allowed">Sudah Dikerjakan</button>`;
 
             card.innerHTML = `
               <div>
@@ -1009,7 +1061,7 @@
           if (savedTime) {
               timerSeconds = parseInt(savedTime, 10);
           } else {
-              timerSeconds = 90 * 60; // Default 90 menit jika belum ada
+              timerSeconds = 120 * 60; // Default 120 menit jika belum ada
           }
           // -------------------------------------------------------------------------------
 
@@ -1468,6 +1520,9 @@
           <td class="px-4 py-3 text-center font-bold text-base ${m.sudahUjian ? 'text-indigo-600' : 'text-slate-400'}">
             ${m.sudahUjian ? m.nilai : '-'}
           </td>
+          <td class="px-4 py-3 text-center font-bold text-base ${m.remedial === 'selesai' ? 'text-emerald-600' : 'text-slate-400'}">
+            ${m.remedial === 'selesai' ? m.nilaiRemedial : (m.remedial === 'diizinkan' ? '<span class="text-xs font-semibold text-amber-600">Menunggu remedial</span>' : '-')}
+          </td>
           <td class="px-4 py-3 text-center text-xs text-slate-400">${m.waktuSubmit || '-'}</td>
         `;
         tbody.appendChild(tr);
@@ -1475,11 +1530,12 @@
     }
 
     function switchAdminSubTab(sub) {
-      const subs = ['reset', 'rekap', 'kartu', 'soal', 'pass', 'akun'];
+      const subs = ['reset', 'rekap', 'kartu', 'soal', 'pass', 'akun', 'remedial'];
       subs.forEach(s => {
         document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
         const btn = document.getElementById('admin-tab-btn-' + s);
-        if (s === sub) {
+        if (!btn) return;
+        if (s === sub || (s === 'rekap' && sub === 'remedial')) {
           btn.className = "px-3 sm:px-4 py-2 text-xs font-bold rounded-lg bg-indigo-600 text-white shadow cursor-pointer touch-manipulation";
         } else {
           btn.className = "px-3 sm:px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation";
@@ -1491,6 +1547,93 @@
       else if (sub === 'kartu') loadKartuSiswaAdmin();
       else if (sub === 'pass') loadMapelPassTableAdmin();
       else if (sub === 'akun') loadAkunSiswa();
+      else if (sub === 'remedial') loadRemedialTable();
+    }
+
+    let remedialCache = [];
+
+    function loadRemedialTable() {
+      const kelas = document.getElementById('remedial-filter-kelas').value;
+      const mapel = document.getElementById('remedial-filter-mapel').value;
+      google.script.run
+        .withSuccessHandler(function(list) {
+          remedialCache = list || [];
+          renderRemedialTable();
+        })
+        .getRemedialList(kelas, mapel);
+    }
+
+    function renderRemedialTable() {
+      const tbody = document.getElementById('table-remedial-body');
+      const q = (document.getElementById('remedial-search').value || '').trim().toLowerCase();
+      const list = remedialCache.filter(x => !q || String(x.nama).toLowerCase().includes(q) || String(x.nisn).includes(q));
+      const belum = remedialCache.filter(x => x.status === 'belum').length;
+      document.getElementById('remedial-info').innerText = remedialCache.length + ' data nilai di bawah 70, ' + belum + ' belum diberi remedial.';
+      tbody.innerHTML = '';
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-slate-400">Tidak ada siswa dengan nilai di bawah 70 pada filter ini.</td></tr>';
+        return;
+      }
+      list.forEach(x => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        const badge = x.status === 'selesai'
+          ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Sudah remedial</span>'
+          : (x.status === 'diizinkan'
+            ? '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">Diizinkan (belum dikerjakan)</span>'
+            : '<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Belum diberi</span>');
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-mono">${escHtml(x.nisn)}</td>
+          <td class="px-3 py-2 font-medium text-slate-800">${escHtml(x.nama)}</td>
+          <td class="px-3 py-2 font-semibold text-indigo-600">${escHtml(x.mapel)}</td>
+          <td class="px-3 py-2 text-center font-bold text-rose-600">${x.nilaiAwal}</td>
+          <td class="px-3 py-2 text-center">${badge}</td>
+          <td class="px-3 py-2 text-center font-bold text-emerald-600">${x.status === 'selesai' ? x.nilaiRemedial : '-'}</td>
+          <td class="px-3 py-2 text-center"></td>
+        `;
+        const b = document.createElement('button');
+        b.type = 'button';
+        if (x.status === 'belum') {
+          b.textContent = 'Beri Remedial';
+          b.className = 'bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow cursor-pointer';
+          b.addEventListener('click', () => grantRemedial(x));
+        } else if (x.status === 'diizinkan') {
+          b.textContent = 'Batalkan';
+          b.className = 'bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow cursor-pointer';
+          b.addEventListener('click', () => cancelRemedial(x));
+        } else {
+          b.textContent = 'Selesai';
+          b.disabled = true;
+          b.className = 'bg-slate-200 text-slate-400 px-2.5 py-1 rounded text-[11px] font-bold cursor-not-allowed';
+        }
+        tr.lastElementChild.appendChild(b);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function grantRemedial(x) {
+      if (!confirm('Beri kesempatan remedial 1 kali kepada ' + x.nama + ' untuk mapel ' + x.mapel + '?\n\nNilai pertama (' + x.nilaiAwal + ') tetap tersimpan.')) return;
+      google.script.run
+        .withSuccessHandler(function(res) { alert(res.message); loadRemedialTable(); })
+        .grantRemedialAccess(document.getElementById('remedial-filter-kelas').value, x.mapel, x.nisn);
+    }
+
+    function grantRemedialAll() {
+      const kelas = document.getElementById('remedial-filter-kelas').value;
+      const mapel = document.getElementById('remedial-filter-mapel').value;
+      const jml = remedialCache.filter(x => x.status === 'belum').length;
+      if (jml === 0) { alert('Tidak ada siswa yang perlu diberi remedial pada filter ini.'); return; }
+      if (!confirm('Beri kesempatan remedial 1 kali kepada ' + jml + ' siswa (nilai di bawah 70) kelas ' + kelas + (mapel === 'ALL' ? ' untuk semua mapel' : ' mapel ' + mapel) + '?\n\nNilai pertama tetap tersimpan.')) return;
+      google.script.run
+        .withSuccessHandler(function(res) { alert(res.message); loadRemedialTable(); })
+        .grantRemedialAccess(kelas, mapel, '');
+    }
+
+    function cancelRemedial(x) {
+      if (!confirm('Batalkan izin remedial ' + x.nama + ' untuk mapel ' + x.mapel + '?')) return;
+      google.script.run
+        .withSuccessHandler(function(res) { alert(res.message); loadRemedialTable(); })
+        .cancelRemedialAccess(x.nisn, x.mapel);
     }
 
     let akunCache = [];
@@ -1727,7 +1870,7 @@
           const tbody = document.getElementById('table-rekap-body');
           tbody.innerHTML = '';
           if (results.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-slate-400">Belum ada siswa yang menyelesaikan ujian pada kelas/mapel ini.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-slate-400">Belum ada siswa yang menyelesaikan ujian pada kelas/mapel ini.</td></tr>`;
             return;
           }
 
@@ -1740,6 +1883,7 @@
               <td class="px-3 py-2 font-semibold text-slate-800">${r.nama}</td>
               <td class="px-3 py-2 font-bold text-indigo-600">${r.mapel}</td>
               <td class="px-3 py-2 text-center font-extrabold text-indigo-700 text-sm">${r.nilai}</td>
+              <td class="px-3 py-2 text-center font-bold ${r.remedial === 'selesai' ? 'text-emerald-600' : 'text-slate-400'}">${r.remedial === 'selesai' ? r.nilaiRemedial : (r.remedial === 'diizinkan' ? '<span class="text-amber-600 text-[10px]">Menunggu</span>' : '-')}</td>
               <td class="px-3 py-2 text-center text-slate-600">${r.benar} / ${r.salah}</td>
               <td class="px-3 py-2 text-center font-bold ${r.pelanggaran > 0 ? 'text-rose-600' : 'text-slate-400'}">${r.pelanggaran}x</td>
             `;

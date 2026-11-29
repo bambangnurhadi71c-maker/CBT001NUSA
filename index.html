@@ -329,6 +329,9 @@
           <button type="button" id="admin-tab-btn-pass" onclick="switchAdminSubTab('pass')" class="px-3 sm:px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation">
             <i class="fa-solid fa-key"></i> Kelola Password Mapel
           </button>
+          <button type="button" id="admin-tab-btn-akun" onclick="switchAdminSubTab('akun')" class="px-3 sm:px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation">
+            <i class="fa-solid fa-users-gear"></i> Kelola Akun Siswa
+          </button>
         </div>
 
         <!-- ADMIN SUB-TAB 1: RESET UJIAN SISWA -->
@@ -538,6 +541,65 @@
         </div>
 
         <!-- ADMIN SUB-TAB 5: KELOLA PASSWORD MAPEL -->
+        <!-- ADMIN SUB-TAB: KELOLA AKUN SISWA -->
+        <div id="admin-sub-akun" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-3 border-b pb-3">
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Kelola Akun Siswa</h3>
+            <div class="flex gap-2">
+              <select id="akun-filter-kelas" onchange="loadAkunSiswa()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="ALL">Semua Kelas</option>
+                <option value="6A">Kelas 6A</option>
+                <option value="6B">Kelas 6B</option>
+                <option value="6C">Kelas 6C</option>
+              </select>
+              <button type="button" onclick="openAkunModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow transition cursor-pointer touch-manipulation"><i class="fa-solid fa-user-plus"></i> Tambah Siswa</button>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <input type="text" id="akun-search" oninput="renderAkunTable()" placeholder="Cari nama atau NISN siswa..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <p id="akun-info" class="text-xs text-slate-500"></p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left text-slate-600">
+              <thead class="text-slate-700 uppercase bg-slate-100">
+                <tr>
+                  <th class="px-3 py-2">NISN</th>
+                  <th class="px-3 py-2">Nama Siswa</th>
+                  <th class="px-3 py-2">Kelas</th>
+                  <th class="px-3 py-2 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="table-akun-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+
+          <div id="modal-akun" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5 space-y-3">
+              <h4 id="akun-modal-judul" class="font-bold text-slate-800">Tambah Siswa</h4>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">NISN</label>
+                <input type="text" id="akun-nisn" inputmode="numeric" autocomplete="off" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Siswa</label>
+                <input type="text" id="akun-nama" autocomplete="off" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+                <select id="akun-kelas" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                  <option value="6A">Kelas 6A</option>
+                  <option value="6B">Kelas 6B</option>
+                  <option value="6C">Kelas 6C</option>
+                </select>
+              </div>
+              <div class="flex justify-end gap-2 pt-1">
+                <button type="button" onclick="closeAkunModal()" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">Batal</button>
+                <button type="button" onclick="saveAkunSiswa()" class="px-3 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">Simpan</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div id="admin-sub-pass" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
           <h3 class="font-bold text-slate-800 text-sm border-b pb-2">Kelola Password Ujian Mata Pelajaran</h3>
           <div class="overflow-x-auto">
@@ -593,7 +655,7 @@
     <!-- ADAPTER SUPABASE: menggantikan google.script.run (tampilan & logika lain tidak berubah) -->
   <script>
     const SB_URL = 'https://ertgpfkkhfcqrlcztaxt.supabase.co';
-    const SB_KEY = 'sb_publishable_gepdPogMj8J-miJHfBy3-A_fdcSeWAc'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
+    const SB_KEY = 'PASTE_PUBLISHABLE_KEY_DI_SINI'; // sb_publishable_... atau anon key. JANGAN pakai sb_secret_
     let ADM = '';
     const MP = {};
     const up = s => String(s).trim().toUpperCase();
@@ -630,6 +692,9 @@
       getExamResultsForAdmin: (k, m) => rpc('cbt_admin_results', { p_admin: ADM, p_kelas: k, p_mapel: m }),
       getMapelPasswordsForAdmin: () => rpc('cbt_admin_mapel', { p_admin: ADM }),
       updateMapelPassword: (k, p) => rpc('cbt_admin_set_pass', { p_admin: ADM, p_kode: k, p_pass: p }),
+      addAkunSiswa: (n, nm, k) => rpc('cbt_admin_siswa_add', { p_admin: ADM, p_nisn: n, p_nama: nm, p_kelas: k }),
+      updateAkunSiswa: (lama, n, nm, k) => rpc('cbt_admin_siswa_update', { p_admin: ADM, p_nisn_lama: lama, p_nisn: n, p_nama: nm, p_kelas: k }),
+      deleteAkunSiswa: (n, h) => rpc('cbt_admin_siswa_delete', { p_admin: ADM, p_nisn: n, p_hapus_hasil: !!h }),
       resetAllExam: (k, m) => rpc('cbt_admin_reset_all', { p_admin: ADM, p_kelas: k, p_kode: m }),
       resetStudentExam: (n, k, m, nm) => rpc('cbt_admin_reset', { p_admin: ADM, p_nisn: n, p_kelas: k, p_kode: m, p_nama: nm }),
       getStudentStatusForReset: (k, m) => rpc('cbt_admin_reset_list', { p_admin: ADM, p_kelas: k, p_kode: m }),
@@ -1389,7 +1454,7 @@
     }
 
     function switchAdminSubTab(sub) {
-      const subs = ['reset', 'rekap', 'kartu', 'soal', 'pass'];
+      const subs = ['reset', 'rekap', 'kartu', 'soal', 'pass', 'akun'];
       subs.forEach(s => {
         document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
         const btn = document.getElementById('admin-tab-btn-' + s);
@@ -1404,6 +1469,105 @@
       else if (sub === 'rekap') loadRekapAdminTable();
       else if (sub === 'kartu') loadKartuSiswaAdmin();
       else if (sub === 'pass') loadMapelPassTableAdmin();
+      else if (sub === 'akun') loadAkunSiswa();
+    }
+
+    let akunCache = [];
+    let akunNisnLama = '';
+    const escHtml = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    function loadAkunSiswa() {
+      const kelas = document.getElementById('akun-filter-kelas').value;
+      google.script.run
+        .withSuccessHandler(function(list) {
+          akunCache = list || [];
+          renderAkunTable();
+        })
+        .getStudentListForAdmin(kelas);
+    }
+
+    function renderAkunTable() {
+      const tbody = document.getElementById('table-akun-body');
+      const q = (document.getElementById('akun-search').value || '').trim().toLowerCase();
+      const norm = v => String(v).replace(/^0+/, '');
+      const cNisn = {}, cNama = {};
+      akunCache.forEach(x => {
+        const a = norm(x.nisn), b = String(x.nama).trim().toLowerCase();
+        cNisn[a] = (cNisn[a] || 0) + 1;
+        cNama[b] = (cNama[b] || 0) + 1;
+      });
+      const list = akunCache.filter(x => !q || String(x.nama).toLowerCase().includes(q) || String(x.nisn).includes(q));
+      document.getElementById('akun-info').innerText = 'Menampilkan ' + list.length + ' dari ' + akunCache.length + ' siswa.';
+      tbody.innerHTML = '';
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center py-4 text-slate-400">Tidak ada siswa.</td></tr>';
+        return;
+      }
+      list.forEach(x => {
+        const ganda = cNisn[norm(x.nisn)] > 1 || cNama[String(x.nama).trim().toLowerCase()] > 1;
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50';
+        tr.innerHTML = `
+          <td class="px-3 py-2 font-mono">${escHtml(x.nisn)}</td>
+          <td class="px-3 py-2 font-medium text-slate-800">${escHtml(x.nama)}${ganda ? ' <span class="ml-1 bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10px] font-bold">Kemungkinan ganda</span>' : ''}</td>
+          <td class="px-3 py-2">${escHtml(x.kelas)}</td>
+          <td class="px-3 py-2 text-center whitespace-nowrap"></td>
+        `;
+        const bEdit = document.createElement('button');
+        bEdit.type = 'button';
+        bEdit.textContent = 'Edit';
+        bEdit.className = 'bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow mr-1 cursor-pointer';
+        bEdit.addEventListener('click', () => openAkunModal(x));
+        const bDel = document.createElement('button');
+        bDel.type = 'button';
+        bDel.textContent = 'Hapus';
+        bDel.className = 'bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow cursor-pointer';
+        bDel.addEventListener('click', () => hapusAkunSiswa(x));
+        tr.lastElementChild.appendChild(bEdit);
+        tr.lastElementChild.appendChild(bDel);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openAkunModal(item) {
+      akunNisnLama = item ? String(item.nisn) : '';
+      document.getElementById('akun-modal-judul').innerText = item ? 'Edit Siswa' : 'Tambah Siswa';
+      document.getElementById('akun-nisn').value = item ? item.nisn : '';
+      document.getElementById('akun-nama').value = item ? item.nama : '';
+      const sel = document.getElementById('akun-kelas');
+      const kelas = item ? String(item.kelas).trim().toUpperCase() : (document.getElementById('akun-filter-kelas').value !== 'ALL' ? document.getElementById('akun-filter-kelas').value : '6A');
+      if (![...sel.options].some(o => o.value === kelas)) sel.add(new Option('Kelas ' + kelas, kelas));
+      sel.value = kelas;
+      document.getElementById('modal-akun').classList.remove('hidden');
+    }
+
+    function closeAkunModal() {
+      document.getElementById('modal-akun').classList.add('hidden');
+    }
+
+    function saveAkunSiswa() {
+      const n = document.getElementById('akun-nisn').value.trim();
+      const nm = document.getElementById('akun-nama').value.trim();
+      const k = document.getElementById('akun-kelas').value;
+      if (!/^[0-9]{5,20}$/.test(n)) { alert('NISN harus berupa angka.'); return; }
+      if (!nm) { alert('Nama siswa wajib diisi.'); return; }
+      const selesai = function(res) {
+        alert(res.message);
+        if (res.success) { closeAkunModal(); loadAkunSiswa(); }
+      };
+      if (akunNisnLama) google.script.run.withSuccessHandler(selesai).updateAkunSiswa(akunNisnLama, n, nm, k);
+      else google.script.run.withSuccessHandler(selesai).addAkunSiswa(n, nm, k);
+    }
+
+    function hapusAkunSiswa(item) {
+      if (!confirm('Hapus akun siswa ini?\n\n' + item.nama + ' (NISN ' + item.nisn + ', kelas ' + item.kelas + ')')) return;
+      const hapusHasil = confirm('Hapus juga SEMUA hasil ujian siswa ini?\n\nOK = hapus akun dan hasil ujiannya\nBatal = hapus akun saja (hasil ujian tetap tersimpan)');
+      google.script.run
+        .withSuccessHandler(function(res) {
+          alert(res.message);
+          if (res.success) loadAkunSiswa();
+        })
+        .deleteAkunSiswa(item.nisn, hapusHasil);
     }
 
     let resetListCache = [];

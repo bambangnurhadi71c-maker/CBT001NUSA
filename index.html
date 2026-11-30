@@ -288,6 +288,7 @@
                 <th class="px-4 py-3 text-center">Nilai Pertama</th>
                 <th class="px-4 py-3 text-center">Remedial 1</th>
                 <th class="px-4 py-3 text-center">Remedial 2</th>
+                <th class="px-4 py-3 text-center">Durasi Pengerjaan</th>
                 <th class="px-4 py-3 text-center">Waktu Penyerahan</th>
               </tr>
             </thead>
@@ -1570,8 +1571,9 @@
           <td class="px-4 py-3 text-center font-bold text-base ${m.sudahUjian ? 'text-indigo-600' : 'text-slate-400'}">
             ${m.sudahUjian ? m.nilai : '-'}
           </td>
-          <td class="px-4 py-3 text-center font-bold text-base text-emerald-600">${remCell(((m.remedialList || []).find(r => r.ke === 1) || {}).status, ((m.remedialList || []).find(r => r.ke === 1) || {}).nilai)}</td>
-          <td class="px-4 py-3 text-center font-bold text-base text-emerald-600">${remCell(((m.remedialList || []).find(r => r.ke === 2) || {}).status, ((m.remedialList || []).find(r => r.ke === 2) || {}).nilai)}</td>
+          <td class="px-4 py-3 text-center font-bold text-base text-emerald-600">${remCellDur((m.remedialList || []).find(r => r.ke === 1))}</td>
+          <td class="px-4 py-3 text-center font-bold text-base text-emerald-600">${remCellDur((m.remedialList || []).find(r => r.ke === 2))}</td>
+          <td class="px-4 py-3 text-center text-xs text-slate-600 whitespace-nowrap">${m.sudahUjian ? fmtDurasi(m.durasi) : '-'}</td>
           <td class="px-4 py-3 text-center text-xs text-slate-400">${m.waktuSubmit || '-'}</td>
         `;
         tbody.appendChild(tr);
@@ -1684,6 +1686,11 @@
     let akunCache = [];
     let akunNisnLama = '';
     const remCell = (st, n) => st === 'selesai' ? n : (st === 'diizinkan' ? '<span class="text-amber-600 text-[10px]">Menunggu</span>' : '-');
+    const remCellDur = r => {
+      if (!r) return '-';
+      const c = remCell(r.status, r.nilai);
+      return (r.status === 'selesai' && r.durasi !== null && r.durasi !== undefined) ? c + '<div class="text-[10px] font-normal text-slate-400">' + fmtDurasi(r.durasi) + '</div>' : c;
+    };
     const fmtDurasi = d => (d === null || d === undefined || d === '') ? '-' : Math.floor(d / 60) + ' mnt ' + (d % 60) + ' dtk';
     const escHtml = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

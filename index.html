@@ -286,7 +286,8 @@
                 <th class="px-4 py-3">Mata Pelajaran</th>
                 <th class="px-4 py-3 text-center">Status Ujian</th>
                 <th class="px-4 py-3 text-center">Nilai Pertama</th>
-                <th class="px-4 py-3 text-center">Nilai Remedial</th>
+                <th class="px-4 py-3 text-center">Remedial 1</th>
+                <th class="px-4 py-3 text-center">Remedial 2</th>
                 <th class="px-4 py-3 text-center">Waktu Penyerahan</th>
               </tr>
             </thead>
@@ -426,8 +427,10 @@
                   <th class="px-3 py-2">Nama Siswa</th>
                   <th class="px-3 py-2">Mapel</th>
                   <th class="px-3 py-2 text-center">Nilai Pertama</th>
-                  <th class="px-3 py-2 text-center">Remedial</th>
+                  <th class="px-3 py-2 text-center">Remedial 1</th>
+                  <th class="px-3 py-2 text-center">Remedial 2</th>
                   <th class="px-3 py-2 text-center">B / S</th>
+                  <th class="px-3 py-2 text-center">Durasi</th>
                   <th class="px-3 py-2 text-center">Pelanggaran Tab</th>
                 </tr>
               </thead>
@@ -443,7 +446,7 @@
           <div class="flex flex-col sm:flex-row gap-3 sm:items-center justify-between border-b pb-3">
             <div>
               <h3 class="font-bold text-slate-800 text-sm">Remedial (nilai pertama di bawah 70)</h3>
-              <p class="text-xs text-slate-500">Setiap siswa mendapat 1 kali kesempatan remedial per mapel. Nilai pertama tetap tersimpan, nilai remedial dicatat terpisah.</p>
+              <p class="text-xs text-slate-500">Setiap siswa mendapat maksimal 2 kali kesempatan remedial per mapel (remedial ke-2 hanya bila nilai remedial ke-1 masih di bawah 70). Nilai pertama tetap tersimpan, nilai remedial dicatat terpisah.</p>
             </div>
             <div class="flex gap-2 flex-wrap">
               <button type="button" onclick="switchAdminSubTab('rekap')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer"><i class="fa-solid fa-arrow-left"></i> Kembali ke Rekap</button>
@@ -466,8 +469,8 @@
                   <th class="px-3 py-2">Nama Siswa</th>
                   <th class="px-3 py-2">Mapel</th>
                   <th class="px-3 py-2 text-center">Nilai Pertama</th>
-                  <th class="px-3 py-2 text-center">Status Remedial</th>
-                  <th class="px-3 py-2 text-center">Nilai Remedial</th>
+                  <th class="px-3 py-2 text-center">Remedial 1</th>
+                  <th class="px-3 py-2 text-center">Remedial 2</th>
                   <th class="px-3 py-2 text-center">Aksi</th>
                 </tr>
               </thead>
@@ -756,6 +759,8 @@
       getRemedialList: (k, m) => rpc('cbt_remedial_list', { p_admin: ADM, p_kelas: k, p_kode: m }),
       grantRemedialAccess: (k, m, n) => rpc('cbt_remedial_grant', { p_admin: ADM, p_kelas: k, p_kode: m, p_nisn: n || '' }),
       cancelRemedialAccess: (n, m) => rpc('cbt_remedial_cancel', { p_admin: ADM, p_nisn: n, p_kode: m }),
+      saveProgress: (n, k, a, sisa) => rpc('cbt_save_progress', { p_nisn: n, p_kode: k, p_pass: MP[up(k)] || '', p_answers: a, p_sisa: sisa }),
+      loadProgress: (n, k) => rpc('cbt_load_progress', { p_nisn: n, p_kode: k, p_pass: MP[up(k)] || '' }),
       addAkunSiswa: (n, nm, k) => rpc('cbt_admin_siswa_add', { p_admin: ADM, p_nisn: n, p_nama: nm, p_kelas: k }),
       updateAkunSiswa: (lama, n, nm, k) => rpc('cbt_admin_siswa_update', { p_admin: ADM, p_nisn_lama: lama, p_nisn: n, p_nama: nm, p_kelas: k }),
       deleteAkunSiswa: (n, h) => rpc('cbt_admin_siswa_delete', { p_admin: ADM, p_nisn: n, p_hapus_hasil: !!h }),
@@ -766,8 +771,8 @@
       getRekapDownloadData: async (k, m, f) => {
         const d = await rpc('cbt_admin_results', { p_admin: ADM, p_kelas: k, p_mapel: m });
         const fn = `Rekap_Nilai_Kelas_${k}_${m}`;
-        const head = ['Waktu Penyerahan', 'NISN', 'Nama Siswa', 'Kelas', 'Mapel', 'Nilai Pertama', 'Nilai Remedial', 'Benar', 'Salah', 'Pelanggaran'];
-        const rows = d.map(r => [r.timestamp, r.nisn, r.nama, r.kelas, r.mapel, r.nilai, r.nilaiRemedial ?? '', r.benar, r.salah, r.pelanggaran]);
+        const head = ['Waktu Penyerahan', 'NISN', 'Nama Siswa', 'Kelas', 'Mapel', 'Nilai Pertama', 'Remedial 1', 'Remedial 2', 'Benar', 'Salah', 'Pelanggaran', 'Durasi (menit)'];
+        const rows = d.map(r => [r.timestamp, r.nisn, r.nama, r.kelas, r.mapel, r.nilai, r.r1nilai ?? '', r.r2nilai ?? '', r.benar, r.salah, r.pelanggaran, r.durasi != null ? (r.durasi / 60).toFixed(1) : '']);
         if (f === 'excel') {
           const csv = '\ufeff' + head.join(',') + '\n' + rows.map(r => r.map(x => `"${x ?? ''}"`).join(',')).join('\n');
           return { success: true, base64: btoa(unescape(encodeURIComponent(csv))), mimeType: 'text/csv', filename: fn + '.csv' };
@@ -974,13 +979,16 @@
             const card = document.createElement('div');
             card.className = "bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col justify-between hover:shadow-md transition";
             
-            const remDiizinkan = m.sudahUjian && m.remedial === 'diizinkan';
-            const remSelesai = m.sudahUjian && m.remedial === 'selesai';
+            const rl = m.remedialList || [];
+            const lastR = rl.length ? rl[rl.length - 1] : null;
+            const remDiizinkan = !!(m.sudahUjian && lastR && lastR.status === 'diizinkan');
+            const rSelesai = rl.filter(r => r.status === 'selesai');
+            const ringkas = 'Awal: ' + m.nilai + rSelesai.map(r => ' | R' + r.ke + ': ' + r.nilai).join('');
             let statusBadge;
             if (remDiizinkan) {
-              statusBadge = `<span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-rotate-right"></i> Remedial (Nilai awal: ${m.nilai})</span>`;
-            } else if (remSelesai) {
-              statusBadge = `<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check-circle"></i> Awal: ${m.nilai} | Remedial: ${m.nilaiRemedial}</span>`;
+              statusBadge = `<span class="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-rotate-right"></i> Remedial ke-${lastR.ke} (${ringkas})</span>`;
+            } else if (rSelesai.length > 0) {
+              statusBadge = `<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check-circle"></i> ${ringkas}</span>`;
             } else if (m.sudahUjian) {
               statusBadge = `<span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full"><i class="fa-solid fa-check-circle"></i> Selesai (Nilai: ${m.nilai})</span>`;
             } else {
@@ -988,7 +996,7 @@
             }
 
             let actionBtn = (!m.sudahUjian || remDiizinkan)
-              ? `<button type="button" onclick="openPassModal('${m.kode}', '${m.nama}${remDiizinkan ? ' (Remedial)' : ''}')" class="w-full ${remDiizinkan ? 'bg-orange-500 hover:bg-orange-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white font-bold py-2 rounded-lg text-xs shadow transition cursor-pointer touch-manipulation">${remDiizinkan ? 'Mulai Remedial' : 'Mulai Ujian'}</button>`
+              ? `<button type="button" onclick="openPassModal('${m.kode}', '${m.nama}${remDiizinkan ? ' (Remedial)' : ''}')" class="w-full ${remDiizinkan ? 'bg-orange-500 hover:bg-orange-600' : 'bg-indigo-600 hover:bg-indigo-700'} text-white font-bold py-2 rounded-lg text-xs shadow transition cursor-pointer touch-manipulation">${remDiizinkan ? 'Mulai Remedial ke-' + lastR.ke : 'Mulai Ujian'}</button>`
               : `<button type="button" disabled class="w-full bg-slate-200 text-slate-500 font-bold py-2 rounded-lg text-xs cursor-not-allowed">Sudah Dikerjakan</button>`;
 
             card.innerHTML = `
@@ -1036,6 +1044,20 @@
         .verifySubjectPassword(currentMapel, pass);
     }
 
+    let progressTimer = null;
+    function scheduleProgressSave() {
+      clearTimeout(progressTimer);
+      progressTimer = setTimeout(pushProgress, 3000);
+    }
+    function pushProgress() {
+      if (!currentUser || !currentMapel || sedangMengirim) return;
+      if (!studentAnswers || Object.keys(studentAnswers).length === 0) return;
+      google.script.run
+        .withFailureHandler(function() {})
+        .withSuccessHandler(function() {})
+        .saveProgress(String(currentUser.nisn), currentMapel, studentAnswers, timerSeconds);
+    }
+
     function startExamSession() {
       google.script.run
         .withSuccessHandler(function(questions) {
@@ -1079,6 +1101,28 @@
           scrollToTop();
           setTimeout(scrollToTop, 100);
           setTimeout(scrollToTop, 300);
+
+          // Pulihkan dari server (mis. pindah browser/perangkat): hanya mengisi jawaban yang belum ada di perangkat ini
+          const punyaWaktuLokal = !!savedTime;
+          google.script.run
+            .withFailureHandler(function() {})
+            .withSuccessHandler(function(p) {
+              if (!p || !p.found) return;
+              let berubah = false;
+              const srv = p.answers || {};
+              Object.keys(srv).forEach(function(k) {
+                const v = studentAnswers[k];
+                const kosong = v === undefined || v === null || v === '' || (Array.isArray(v) && v.length === 0);
+                if (kosong) { studentAnswers[k] = srv[k]; berubah = true; }
+              });
+              if (!punyaWaktuLokal && p.sisa > 0 && p.sisa < timerSeconds) { timerSeconds = p.sisa; berubah = true; }
+              if (berubah) {
+                localStorage.setItem('CBT_ANS_' + currentUser.nisn + '_' + currentMapel, JSON.stringify(studentAnswers));
+                renderQuestionNavGrid();
+                renderCurrentQuestion();
+              }
+            })
+            .loadProgress(String(currentUser.nisn), currentMapel);
         })
         .getQuestionsForSubject(currentMapel);
     }
@@ -1267,6 +1311,7 @@
       if (currentUser && currentMapel) {
         const storageKey = 'CBT_ANS_' + currentUser.nisn + '_' + currentMapel;
         localStorage.setItem(storageKey, JSON.stringify(studentAnswers));
+        scheduleProgressSave();
       }
       // -----------------------------------------
       
@@ -1288,6 +1333,7 @@
       if (currentUser && currentMapel) {
         const storageKey = 'CBT_ANS_' + currentUser.nisn + '_' + currentMapel;
         localStorage.setItem(storageKey, JSON.stringify(studentAnswers));
+        scheduleProgressSave();
       }
       // -----------------------------------------
       
@@ -1314,6 +1360,7 @@
       if (currentUser && currentMapel) {
         const storageKey = 'CBT_ANS_' + currentUser.nisn + '_' + currentMapel;
         localStorage.setItem(storageKey, JSON.stringify(studentAnswers));
+        scheduleProgressSave();
       }
       // -----------------------------------------
       
@@ -1340,6 +1387,7 @@
       if (currentUser && currentMapel) {
         const storageKey = 'CBT_ANS_' + currentUser.nisn + '_' + currentMapel;
         localStorage.setItem(storageKey, JSON.stringify(studentAnswers));
+        scheduleProgressSave();
       }
       // -----------------------------------------
       
@@ -1367,6 +1415,7 @@
         }
         // ------------------------------------------------------------------
 
+        if (timerSeconds % 30 === 0) pushProgress();
         const m = Math.floor(timerSeconds / 60);
         const s = timerSeconds % 60;
         document.getElementById('timer-display').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
@@ -1416,7 +1465,8 @@
         kelas: currentUser.kelas,
         kodeMapel: currentMapel,
         answers: studentAnswers,
-        tabViolations: tabViolationCount
+        tabViolations: tabViolationCount,
+        durasiDetik: Math.max(0, Math.min(7200, 7200 - timerSeconds))
       };
 
       google.script.run
@@ -1520,9 +1570,8 @@
           <td class="px-4 py-3 text-center font-bold text-base ${m.sudahUjian ? 'text-indigo-600' : 'text-slate-400'}">
             ${m.sudahUjian ? m.nilai : '-'}
           </td>
-          <td class="px-4 py-3 text-center font-bold text-base ${m.remedial === 'selesai' ? 'text-emerald-600' : 'text-slate-400'}">
-            ${m.remedial === 'selesai' ? m.nilaiRemedial : (m.remedial === 'diizinkan' ? '<span class="text-xs font-semibold text-amber-600">Menunggu remedial</span>' : '-')}
-          </td>
+          <td class="px-4 py-3 text-center font-bold text-base text-emerald-600">${remCell(((m.remedialList || []).find(r => r.ke === 1) || {}).status, ((m.remedialList || []).find(r => r.ke === 1) || {}).nilai)}</td>
+          <td class="px-4 py-3 text-center font-bold text-base text-emerald-600">${remCell(((m.remedialList || []).find(r => r.ke === 2) || {}).status, ((m.remedialList || []).find(r => r.ke === 2) || {}).nilai)}</td>
           <td class="px-4 py-3 text-center text-xs text-slate-400">${m.waktuSubmit || '-'}</td>
         `;
         tbody.appendChild(tr);
@@ -1567,8 +1616,8 @@
       const tbody = document.getElementById('table-remedial-body');
       const q = (document.getElementById('remedial-search').value || '').trim().toLowerCase();
       const list = remedialCache.filter(x => !q || String(x.nama).toLowerCase().includes(q) || String(x.nisn).includes(q));
-      const belum = remedialCache.filter(x => x.status === 'belum').length;
-      document.getElementById('remedial-info').innerText = remedialCache.length + ' data nilai di bawah 70, ' + belum + ' belum diberi remedial.';
+      const siap = remedialCache.filter(x => x.aksi === 'beri1' || x.aksi === 'beri2').length;
+      document.getElementById('remedial-info').innerText = remedialCache.length + ' data nilai di bawah 70, ' + siap + ' siswa siap diberi remedial.';
       tbody.innerHTML = '';
       if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-slate-400">Tidak ada siswa dengan nilai di bawah 70 pada filter ini.</td></tr>';
@@ -1577,27 +1626,22 @@
       list.forEach(x => {
         const tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50';
-        const badge = x.status === 'selesai'
-          ? '<span class="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold">Sudah remedial</span>'
-          : (x.status === 'diizinkan'
-            ? '<span class="bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">Diizinkan (belum dikerjakan)</span>'
-            : '<span class="bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">Belum diberi</span>');
         tr.innerHTML = `
           <td class="px-3 py-2 font-mono">${escHtml(x.nisn)}</td>
           <td class="px-3 py-2 font-medium text-slate-800">${escHtml(x.nama)}</td>
           <td class="px-3 py-2 font-semibold text-indigo-600">${escHtml(x.mapel)}</td>
           <td class="px-3 py-2 text-center font-bold text-rose-600">${x.nilaiAwal}</td>
-          <td class="px-3 py-2 text-center">${badge}</td>
-          <td class="px-3 py-2 text-center font-bold text-emerald-600">${x.status === 'selesai' ? x.nilaiRemedial : '-'}</td>
+          <td class="px-3 py-2 text-center font-bold text-emerald-600">${remCell(x.r1status, x.r1nilai)}</td>
+          <td class="px-3 py-2 text-center font-bold text-emerald-600">${remCell(x.r2status, x.r2nilai)}</td>
           <td class="px-3 py-2 text-center"></td>
         `;
         const b = document.createElement('button');
         b.type = 'button';
-        if (x.status === 'belum') {
-          b.textContent = 'Beri Remedial';
+        if (x.aksi === 'beri1' || x.aksi === 'beri2') {
+          b.textContent = x.aksi === 'beri2' ? 'Beri Remedial ke-2' : 'Beri Remedial';
           b.className = 'bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow cursor-pointer';
           b.addEventListener('click', () => grantRemedial(x));
-        } else if (x.status === 'diizinkan') {
+        } else if (x.aksi === 'batal') {
           b.textContent = 'Batalkan';
           b.className = 'bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold shadow cursor-pointer';
           b.addEventListener('click', () => cancelRemedial(x));
@@ -1612,7 +1656,8 @@
     }
 
     function grantRemedial(x) {
-      if (!confirm('Beri kesempatan remedial 1 kali kepada ' + x.nama + ' untuk mapel ' + x.mapel + '?\n\nNilai pertama (' + x.nilaiAwal + ') tetap tersimpan.')) return;
+      const ke = x.aksi === 'beri2' ? 2 : 1;
+      if (!confirm('Beri kesempatan remedial ke-' + ke + ' kepada ' + x.nama + ' untuk mapel ' + x.mapel + '?\n\nNilai sebelumnya tetap tersimpan.')) return;
       google.script.run
         .withSuccessHandler(function(res) { alert(res.message); loadRemedialTable(); })
         .grantRemedialAccess(document.getElementById('remedial-filter-kelas').value, x.mapel, x.nisn);
@@ -1621,9 +1666,9 @@
     function grantRemedialAll() {
       const kelas = document.getElementById('remedial-filter-kelas').value;
       const mapel = document.getElementById('remedial-filter-mapel').value;
-      const jml = remedialCache.filter(x => x.status === 'belum').length;
+      const jml = remedialCache.filter(x => x.aksi === 'beri1' || x.aksi === 'beri2').length;
       if (jml === 0) { alert('Tidak ada siswa yang perlu diberi remedial pada filter ini.'); return; }
-      if (!confirm('Beri kesempatan remedial 1 kali kepada ' + jml + ' siswa (nilai di bawah 70) kelas ' + kelas + (mapel === 'ALL' ? ' untuk semua mapel' : ' mapel ' + mapel) + '?\n\nNilai pertama tetap tersimpan.')) return;
+      if (!confirm('Beri kesempatan remedial kepada ' + jml + ' siswa kelas ' + kelas + (mapel === 'ALL' ? ' untuk semua mapel' : ' mapel ' + mapel) + '?\n\nSiswa yang belum pernah remedial mendapat remedial ke-1, yang remedial ke-1 masih di bawah 70 mendapat remedial ke-2. Nilai sebelumnya tetap tersimpan.')) return;
       google.script.run
         .withSuccessHandler(function(res) { alert(res.message); loadRemedialTable(); })
         .grantRemedialAccess(kelas, mapel, '');
@@ -1638,6 +1683,8 @@
 
     let akunCache = [];
     let akunNisnLama = '';
+    const remCell = (st, n) => st === 'selesai' ? n : (st === 'diizinkan' ? '<span class="text-amber-600 text-[10px]">Menunggu</span>' : '-');
+    const fmtDurasi = d => (d === null || d === undefined || d === '') ? '-' : Math.floor(d / 60) + ' mnt ' + (d % 60) + ' dtk';
     const escHtml = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
     function loadAkunSiswa() {
@@ -1870,7 +1917,7 @@
           const tbody = document.getElementById('table-rekap-body');
           tbody.innerHTML = '';
           if (results.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-slate-400">Belum ada siswa yang menyelesaikan ujian pada kelas/mapel ini.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-slate-400">Belum ada siswa yang menyelesaikan ujian pada kelas/mapel ini.</td></tr>`;
             return;
           }
 
@@ -1883,8 +1930,10 @@
               <td class="px-3 py-2 font-semibold text-slate-800">${r.nama}</td>
               <td class="px-3 py-2 font-bold text-indigo-600">${r.mapel}</td>
               <td class="px-3 py-2 text-center font-extrabold text-indigo-700 text-sm">${r.nilai}</td>
-              <td class="px-3 py-2 text-center font-bold ${r.remedial === 'selesai' ? 'text-emerald-600' : 'text-slate-400'}">${r.remedial === 'selesai' ? r.nilaiRemedial : (r.remedial === 'diizinkan' ? '<span class="text-amber-600 text-[10px]">Menunggu</span>' : '-')}</td>
+              <td class="px-3 py-2 text-center font-bold text-emerald-600">${remCell(r.r1status, r.r1nilai)}</td>
+              <td class="px-3 py-2 text-center font-bold text-emerald-600">${remCell(r.r2status, r.r2nilai)}</td>
               <td class="px-3 py-2 text-center text-slate-600">${r.benar} / ${r.salah}</td>
+              <td class="px-3 py-2 text-center text-slate-600 whitespace-nowrap">${fmtDurasi(r.durasi)}</td>
               <td class="px-3 py-2 text-center font-bold ${r.pelanggaran > 0 ? 'text-rose-600' : 'text-slate-400'}">${r.pelanggaran}x</td>
             `;
             tbody.appendChild(tr);

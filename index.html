@@ -334,6 +334,9 @@
           <button type="button" id="admin-tab-btn-analisis" onclick="switchAdminSubTab('analisis')" class="px-3 sm:px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation">
             <i class="fa-solid fa-chart-column"></i> Analisis Hasil
           </button>
+          <button type="button" id="admin-tab-btn-cp" onclick="switchAdminSubTab('cp')" class="px-3 sm:px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation">
+            <i class="fa-solid fa-bullseye"></i> Analisis CP
+          </button>
           <button type="button" id="admin-tab-btn-akun" onclick="switchAdminSubTab('akun')" class="px-3 sm:px-4 py-2 text-xs font-bold rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation">
             <i class="fa-solid fa-users-gear"></i> Kelola Akun Siswa
           </button>
@@ -463,6 +466,51 @@
             </div>
           </div>
           <div id="analisis-hasil"><p class="text-xs text-slate-500">Pilih kelas dan mata pelajaran, lalu klik "Tampilkan Analisis".</p></div>
+        </div>
+
+        <!-- ADMIN SUB-TAB: ANALISIS CP -->
+        <div id="admin-sub-cp" class="hidden bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-4">
+          <div class="border-b pb-3 space-y-2">
+            <div class="flex flex-col lg:flex-row gap-2 lg:items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm sm:text-base">Analisis Capaian Pembelajaran (CP)</h3>
+                <p class="text-xs text-slate-500">Ketercapaian tiap CP dihitung dari ujian pertama, berdasarkan bobot soal yang dijawab benar. Pemetaan nomor soal ke CP bisa diubah lewat "Atur CP".</p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="cp-mode-mapel" onclick="setCpMode('mapel')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-indigo-600 text-white">Per Mapel (Kelas)</button>
+                <button type="button" id="cp-mode-siswa" onclick="setCpMode('siswa')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-600">Per Siswa (Semua Mapel)</button>
+              </div>
+            </div>
+            <div id="cp-box-mapel" class="flex gap-2 flex-wrap">
+              <select id="cp-kelas" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="ALL">Semua Kelas</option><option value="6A">Kelas 6A</option><option value="6B">Kelas 6B</option><option value="6C">Kelas 6C</option>
+              </select>
+              <select id="cp-mapel" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold"><option value="PKN">Pendidikan Pancasila</option><option value="MTK">Matematika</option><option value="IPAS">IPAS</option><option value="BIN">Bahasa Indonesia</option><option value="SNB">Seni Budaya</option><option value="PJOK">Olahraga</option><option value="PAI">Agama</option><option value="KOD">Koding</option></select>
+              <button type="button" onclick="loadCp()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer">Tampilkan Analisis</button>
+              <button type="button" onclick="cpBukaAtur()" class="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer"><i class="fa-solid fa-sliders"></i> Atur CP</button>
+            </div>
+            <div id="cp-box-siswa" class="hidden flex gap-2 flex-wrap">
+              <select id="cp-s-kelas" onchange="cpMuatDaftarSiswa()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="6A">Kelas 6A</option><option value="6B">Kelas 6B</option><option value="6C">Kelas 6C</option>
+              </select>
+              <select id="cp-s-siswa" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold min-w-[220px]"></select>
+              <button type="button" onclick="loadLaporanSiswa()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer">Tampilkan Laporan Siswa</button>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="unduhCpCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer"><i class="fa-solid fa-file-csv"></i> CSV</button>
+              <button type="button" onclick="unduhCpPdf()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+            </div>
+          </div>
+          <div id="cp-atur" class="hidden border border-amber-200 bg-amber-50 rounded-lg p-3 space-y-2">
+            <p class="text-xs text-slate-600">Isi nama CP dan rentang nomor soal. Beberapa baris dengan nama CP yang sama akan digabung (untuk nomor yang tidak berurutan). Nomor yang tidak masuk rentang mana pun tidak ikut dianalisis.</p>
+            <div id="cp-atur-isi" class="space-y-2"></div>
+            <div class="flex gap-2">
+              <button type="button" onclick="cpTambahBaris()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">+ Tambah Baris</button>
+              <button type="button" onclick="cpSimpanAtur()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Simpan Pemetaan</button>
+              <button type="button" onclick="document.getElementById('cp-atur').classList.add('hidden')" class="bg-white border border-slate-300 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer">Tutup</button>
+            </div>
+          </div>
+          <div id="cp-hasil"><p class="text-xs text-slate-500">Pilih kelas dan mata pelajaran, lalu klik "Tampilkan Analisis".</p></div>
         </div>
 
         <!-- ADMIN SUB-PANEL: REMEDIAL (dibuka dari menu Rekap Nilai) -->
@@ -786,6 +834,9 @@
       saveProgress: (n, k, a, sisa) => rpc('cbt_save_progress', { p_nisn: n, p_kode: k, p_pass: MP[up(k)] || '', p_answers: a, p_sisa: sisa }),
       loadProgress: (n, k) => rpc('cbt_load_progress', { p_nisn: n, p_kode: k, p_pass: MP[up(k)] || '' }),
       getAnalisisHasil: (k, m) => rpc('cbt_analisis', { p_admin: ADM, p_kelas: k, p_kode: m }),
+      getAnalisisCp: (k, m, n) => rpc('cbt_analisis_cp', { p_admin: ADM, p_kelas: k, p_kode: m, p_nisn: n || '' }),
+      getCpMapping: (m) => rpc('cbt_cp_get', { p_admin: ADM, p_kode: m }),
+      saveCpMapping: (m, rows) => rpc('cbt_cp_save', { p_admin: ADM, p_kode: m, p_rows: rows }),
       addAkunSiswa: (n, nm, k) => rpc('cbt_admin_siswa_add', { p_admin: ADM, p_nisn: n, p_nama: nm, p_kelas: k }),
       updateAkunSiswa: (lama, n, nm, k) => rpc('cbt_admin_siswa_update', { p_admin: ADM, p_nisn_lama: lama, p_nisn: n, p_nama: nm, p_kelas: k }),
       deleteAkunSiswa: (n, h) => rpc('cbt_admin_siswa_delete', { p_admin: ADM, p_nisn: n, p_hapus_hasil: !!h }),
@@ -1605,7 +1656,7 @@
     }
 
     function switchAdminSubTab(sub) {
-      const subs = ['reset', 'rekap', 'kartu', 'soal', 'pass', 'akun', 'remedial', 'analisis'];
+      const subs = ['reset', 'rekap', 'kartu', 'soal', 'pass', 'akun', 'remedial', 'analisis', 'cp'];
       subs.forEach(s => {
         document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
         const btn = document.getElementById('admin-tab-btn-' + s);
@@ -1858,6 +1909,243 @@
       doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, head: [['Siswa Perlu Perhatian', 'Kelas', 'Nilai', 'Durasi (menit)', 'Pindah Halaman', 'Alasan']],
         body: d.perhatian.map(p => [p.nama, p.kelas, p.nilai, (p.durasi === null || p.durasi === undefined) ? '-' : (p.durasi / 60).toFixed(1), p.pel, p.alasan.join('; ')]), styles: { fontSize: 8 } });
       doc.save('Analisis_' + analisisMeta.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf');
+    }
+
+    const CP_MAPEL = [['PKN', 'Pendidikan Pancasila'], ['MTK', 'Matematika'], ['IPAS', 'IPAS'], ['BIN', 'Bahasa Indonesia'], ['SNB', 'Seni Budaya'], ['PJOK', 'Olahraga'], ['PAI', 'Agama'], ['KOD', 'Koding']];
+    let cpData = null, cpMeta = '', cpRows = [], cpLaporan = null, cpMode = 'mapel';
+
+    function kategoriCp(p) {
+      if (p === null || p === undefined) return ['-', 'bg-slate-100 text-slate-500', ''];
+      if (p >= 85) return ['Sangat Baik', 'bg-emerald-100 text-emerald-700', 'bg-emerald-50'];
+      if (p >= 70) return ['Tercapai', 'bg-sky-100 text-sky-700', 'bg-sky-50'];
+      if (p >= 55) return ['Perlu Penguatan', 'bg-amber-100 text-amber-700', 'bg-amber-50'];
+      return ['Perlu Bimbingan', 'bg-rose-100 text-rose-700', 'bg-rose-50'];
+    }
+
+    function cpPanggil(kelas, mapel, nisn) {
+      return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).getAnalisisCp(kelas, mapel, nisn || ''));
+    }
+
+    function setCpMode(m) {
+      cpMode = m;
+      document.getElementById('cp-box-mapel').classList.toggle('hidden', m !== 'mapel');
+      document.getElementById('cp-box-siswa').classList.toggle('hidden', m !== 'siswa');
+      document.getElementById('cp-atur').classList.add('hidden');
+      ['mapel', 'siswa'].forEach(x => {
+        document.getElementById('cp-mode-' + x).className = 'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ' + (x === m ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600');
+      });
+      document.getElementById('cp-hasil').innerHTML = '<p class="text-xs text-slate-500">' + (m === 'mapel' ? 'Pilih kelas dan mata pelajaran, lalu klik "Tampilkan Analisis".' : 'Pilih kelas dan siswa, lalu klik "Tampilkan Laporan Siswa".') + '</p>';
+      if (m === 'siswa') cpMuatDaftarSiswa();
+    }
+
+    function cpMuatDaftarSiswa() {
+      const kelas = document.getElementById('cp-s-kelas').value;
+      google.script.run
+        .withSuccessHandler(function(list) {
+          const sel = document.getElementById('cp-s-siswa');
+          sel.innerHTML = (list || []).map(x => '<option value="' + escHtml(x.nisn) + '">' + escHtml(x.nama) + '</option>').join('');
+        })
+        .getStudentListForAdmin(kelas);
+    }
+
+    function cpSaranKelas(d) {
+      const s = [];
+      const lemah = [...d.cps].sort((a, b) => a.rata - b.rata).filter(c => c.rata < 70);
+      if (lemah.length === 0) s.push('Semua CP sudah tercapai pada tingkat kelas (rata-rata minimal 70%). Beri pengayaan untuk siswa yang sudah sangat baik.');
+      lemah.forEach(c => s.push('Penguatan materi "' + c.nama + '": rata-rata kelas ' + fmtNum(c.rata) + '%, ' + (c.n - c.tercapai) + ' dari ' + c.n + ' siswa belum mencapai 70%. Ulangi terutama soal nomor ' + c.lemah.slice(0, 3).map(x => x.no).join(', ') + '.'));
+      const peng = d.siswa.filter(x => d.cps.every(c => (x.cp[c.nama] || 0) >= 85)).length;
+      if (peng > 0) s.push(peng + ' siswa sangat baik di semua CP (minimal 85%): beri tugas pengayaan.');
+      const bimb = d.siswa.filter(x => d.cps.some(c => (x.cp[c.nama] || 0) < 55)).length;
+      if (bimb > 0) s.push(bimb + ' siswa berada di bawah 55% pada sedikitnya satu CP: perlu bimbingan khusus.');
+      if (d.tanpaCp && d.tanpaCp.length) s.push('Soal nomor ' + d.tanpaCp.join(', ') + ' belum dipetakan ke CP mana pun (atur lewat "Atur CP").');
+      return s;
+    }
+
+    function loadCp() {
+      const kelas = document.getElementById('cp-kelas').value;
+      const mapel = document.getElementById('cp-mapel').value;
+      const box = document.getElementById('cp-hasil');
+      cpData = null;
+      cpMeta = (kelas === 'ALL' ? 'Semua Kelas' : 'Kelas ' + kelas) + ' - ' + mapel;
+      box.innerHTML = '<p class="text-xs text-slate-500">Memproses analisis, mohon tunggu...</p>';
+      cpPanggil(kelas, mapel, '').then(function(d) { cpData = d; renderCp(); })
+        .catch(function(e) { box.innerHTML = '<p class="text-xs text-rose-600">Gagal memuat analisis: ' + escHtml(e && e.message ? e.message : e) + '</p>'; });
+    }
+
+    function renderCp() {
+      const d = cpData, box = document.getElementById('cp-hasil');
+      if (!d || d.ok === false) { box.innerHTML = '<p class="text-xs text-rose-600">' + escHtml((d && d.message) || 'Data tidak tersedia.') + '</p>'; return; }
+      if (d.belumDipetakan) { box.innerHTML = '<p class="text-xs text-amber-700">Mapel ini belum punya pemetaan CP. Klik "Atur CP" untuk mengisi nama CP dan rentang nomor soalnya.</p>'; return; }
+      if (!d.n) { box.innerHTML = '<p class="text-xs text-slate-500">Belum ada hasil ujian untuk pilihan ini.</p>'; return; }
+      let h = '<h4 class="text-sm font-bold text-slate-700">' + escHtml(cpMeta) + ' (' + d.n + ' siswa)</h4><div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">';
+      d.cps.forEach(c => {
+        const k = kategoriCp(c.rata);
+        h += '<div class="border border-slate-200 rounded-xl p-3 space-y-2"><div class="font-bold text-slate-800 text-sm">' + escHtml(c.nama) + '</div>'
+          + '<div class="text-[11px] text-slate-500">' + c.jumlahSoal + ' soal | bobot ' + c.bobot + '</div>'
+          + '<div class="flex items-end justify-between"><div class="text-2xl font-bold text-slate-800">' + fmtNum(c.rata) + '%</div><span class="px-2 py-0.5 rounded-full text-xs font-bold ' + k[1] + '">' + k[0] + '</span></div>'
+          + '<div class="bg-slate-100 rounded h-2"><div class="bg-indigo-500 h-2 rounded" style="width:' + Math.min(100, c.rata || 0) + '%"></div></div>'
+          + '<div class="text-xs text-slate-600">Mencapai 70% ke atas: <b>' + c.tercapai + '</b> dari ' + c.n + ' siswa (' + (c.n ? Math.round(c.tercapai / c.n * 100) : 0) + '%)</div>'
+          + '<div class="text-[11px] text-slate-500">Soal terlemah: ' + c.lemah.map(x => 'no.' + x.no + ' (' + fmtPct(x.p) + ')').join(', ') + '</div></div>';
+      });
+      h += '</div><div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3"><div class="text-xs font-bold text-indigo-800 mb-1">Saran Tindak Lanjut</div><ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">'
+        + cpSaranKelas(d).map(x => '<li>' + escHtml(x) + '</li>').join('') + '</ul></div>';
+      h += '<div><h4 class="text-xs font-bold text-slate-700 mb-1">Capaian Tiap Siswa</h4><p class="text-[11px] text-slate-500 mb-2">' + d.cps.map((c, i) => 'CP' + (i + 1) + ' = ' + escHtml(c.nama)).join(' | ') + '</p>'
+        + '<div class="overflow-x-auto"><table class="w-full text-xs text-left text-slate-600"><thead class="text-slate-700 uppercase bg-slate-100"><tr><th class="px-2 py-2">Nama</th><th class="px-2 py-2">Kelas</th><th class="px-2 py-2 text-center">Nilai</th>'
+        + d.cps.map((c, i) => '<th class="px-2 py-2 text-center" title="' + escHtml(c.nama) + '">CP' + (i + 1) + '</th>').join('') + '<th class="px-2 py-2">Perlu penguatan</th></tr></thead><tbody class="divide-y divide-slate-100">';
+      d.siswa.forEach(x => {
+        const perlu = d.cps.map((c, i) => (x.cp[c.nama] !== undefined && x.cp[c.nama] < 70) ? 'CP' + (i + 1) : '').filter(Boolean).join(', ');
+        h += '<tr><td class="px-2 py-2 font-medium text-slate-800">' + escHtml(x.nama) + '</td><td class="px-2 py-2">' + escHtml(x.kelas) + '</td><td class="px-2 py-2 text-center font-bold">' + fmtNum(x.nilai) + '</td>'
+          + d.cps.map(c => { const v = x.cp[c.nama]; return '<td class="px-2 py-2 text-center font-bold ' + kategoriCp(v)[2] + '">' + (v === undefined ? '-' : fmtNum(v) + '%') + '</td>'; }).join('')
+          + '<td class="px-2 py-2 text-rose-700">' + (perlu || '-') + '</td></tr>';
+      });
+      h += '</tbody></table></div><p class="text-[11px] text-slate-500 mt-2">Warna: hijau = sangat baik (85% ke atas), biru = tercapai (70-84%), kuning = perlu penguatan (55-69%), merah = perlu bimbingan (di bawah 55%).</p></div>';
+      box.innerHTML = h;
+    }
+
+    async function loadLaporanSiswa() {
+      const sel = document.getElementById('cp-s-siswa');
+      const nisn = sel.value;
+      if (!nisn) { alert('Pilih siswa terlebih dahulu.'); return; }
+      const nama = sel.options[sel.selectedIndex].text;
+      const box = document.getElementById('cp-hasil');
+      box.innerHTML = '<p class="text-xs text-slate-500">Memproses laporan semua mapel, mohon tunggu...</p>';
+      const hasil = [];
+      for (const [kode, nm] of CP_MAPEL) {
+        let d;
+        try { d = await cpPanggil('ALL', kode, nisn); } catch (e) { d = { ok: false, message: String(e && e.message ? e.message : e) }; }
+        hasil.push({ kode: kode, nm: nm, d: d });
+      }
+      cpLaporan = { nama: nama, nisn: nisn, hasil: hasil };
+      renderLaporanSiswa();
+    }
+
+    function cpRingkasMapel(it) {
+      const d = it.d;
+      if (!d || d.ok === false) return { status: 'Gagal dimuat: ' + ((d && d.message) || '') };
+      if (d.belumDipetakan) return { status: 'Pemetaan CP belum diatur' };
+      if (!d.n) return { status: 'Belum mengerjakan ujian' };
+      const s = d.siswa[0];
+      const cp = d.cps.map(c => ({ nama: c.nama, v: s.cp[c.nama] }));
+      const lemah = cp.filter(c => c.v !== undefined && c.v < 70).map(c => c.nama);
+      return { nilai: s.nilai, durasi: s.durasi, cp: cp, lemah: lemah };
+    }
+
+    function renderLaporanSiswa() {
+      const L = cpLaporan, box = document.getElementById('cp-hasil');
+      let h = '<h4 class="text-sm font-bold text-slate-700">Laporan Capaian: ' + escHtml(L.nama) + ' (NISN ' + escHtml(L.nisn) + ')</h4><div class="grid grid-cols-1 lg:grid-cols-2 gap-3">';
+      L.hasil.forEach(it => {
+        const r = cpRingkasMapel(it);
+        h += '<div class="border border-slate-200 rounded-xl p-3 space-y-2"><div class="flex justify-between items-center"><div class="font-bold text-slate-800 text-sm">' + escHtml(it.nm) + '</div>'
+          + (r.status ? '' : '<div class="text-xs text-slate-500">Nilai: <b class="text-slate-800">' + fmtNum(r.nilai) + '</b> | Durasi: ' + fmtDurasi(r.durasi) + '</div>') + '</div>';
+        if (r.status) { h += '<p class="text-xs text-slate-400">' + escHtml(r.status) + '</p></div>'; return; }
+        r.cp.forEach(c => {
+          const k = kategoriCp(c.v);
+          h += '<div class="flex items-center gap-2 text-xs"><div class="flex-1 text-slate-700">' + escHtml(c.nama) + '</div><div class="w-12 text-right font-bold">' + (c.v === undefined ? '-' : fmtNum(c.v) + '%') + '</div><span class="px-2 py-0.5 rounded-full font-bold ' + k[1] + '">' + k[0] + '</span></div>';
+        });
+        h += '<div class="text-xs ' + (r.lemah.length ? 'text-rose-700' : 'text-emerald-700') + '">' + (r.lemah.length ? 'Perlu penguatan: ' + r.lemah.map(escHtml).join('; ') : 'Semua CP sudah tercapai.') + '</div></div>';
+      });
+      h += '</div>';
+      box.innerHTML = h;
+    }
+
+    function cpBukaAtur() {
+      const mapel = document.getElementById('cp-mapel').value;
+      google.script.run
+        .withSuccessHandler(function(rows) {
+          cpRows = (rows || []).map(r => ({ nama: r.nama, dari: r.dari, sampai: r.sampai }));
+          if (!cpRows.length) cpRows = [{ nama: '', dari: 1, sampai: 1 }];
+          cpRenderAtur();
+          document.getElementById('cp-atur').classList.remove('hidden');
+        })
+        .getCpMapping(mapel);
+    }
+
+    function cpRenderAtur() {
+      document.getElementById('cp-atur-isi').innerHTML = cpRows.map((r, i) =>
+        '<div class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">'
+        + '<input type="text" value="' + escHtml(r.nama) + '" oninput="cpRows[' + i + '].nama = this.value" placeholder="Nama CP" class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs">'
+        + '<span class="text-xs text-slate-500">no.</span><input type="number" min="1" value="' + r.dari + '" oninput="cpRows[' + i + '].dari = parseInt(this.value) || 0" class="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-xs">'
+        + '<span class="text-xs text-slate-500">s/d</span><input type="number" min="1" value="' + r.sampai + '" oninput="cpRows[' + i + '].sampai = parseInt(this.value) || 0" class="w-20 px-2 py-1.5 border border-slate-300 rounded-lg text-xs">'
+        + '<button type="button" onclick="cpHapusBaris(' + i + ')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded text-[11px] font-bold cursor-pointer">Hapus</button></div>').join('');
+    }
+
+    function cpTambahBaris() { cpRows.push({ nama: '', dari: 1, sampai: 1 }); cpRenderAtur(); }
+    function cpHapusBaris(i) { cpRows.splice(i, 1); cpRenderAtur(); }
+
+    function cpSimpanAtur() {
+      const mapel = document.getElementById('cp-mapel').value;
+      const urut = {}; let n = 0;
+      const rows = cpRows.map(r => {
+        const nama = String(r.nama || '').trim();
+        if (nama && urut[nama] === undefined) urut[nama] = ++n;
+        return { urutan: urut[nama], nama: nama, dari: r.dari, sampai: r.sampai };
+      });
+      if (rows.some(r => !r.nama || !(r.dari >= 1) || !(r.sampai >= r.dari))) { alert('Setiap baris harus punya nama CP dan rentang nomor yang benar (dari tidak boleh lebih besar dari sampai).'); return; }
+      google.script.run
+        .withSuccessHandler(function(res) {
+          alert(res.message);
+          if (res.success) { document.getElementById('cp-atur').classList.add('hidden'); if (cpData) loadCp(); }
+        })
+        .saveCpMapping(mapel, rows);
+    }
+
+    function cpSiap() {
+      if (cpMode === 'mapel' && (!cpData || !cpData.ok || !cpData.n || !cpData.cps)) { alert('Tampilkan analisis terlebih dahulu (pastikan ada datanya).'); return false; }
+      if (cpMode === 'siswa' && !cpLaporan) { alert('Tampilkan laporan siswa terlebih dahulu.'); return false; }
+      return true;
+    }
+
+    function unduhCpCsv() {
+      if (!cpSiap()) return;
+      const row = a => a.map(x => '"' + String(x === null || x === undefined ? '' : x).replace(/"/g, '""') + '"').join(',');
+      const out = [];
+      let nama;
+      if (cpMode === 'mapel') {
+        const d = cpData; nama = 'Analisis_CP_' + cpMeta;
+        out.push(row(['ANALISIS CAPAIAN PEMBELAJARAN', cpMeta, d.n + ' siswa']));
+        out.push(row(['CP', 'Jumlah soal', 'Bobot', 'Rata-rata (%)', 'Kategori', 'Siswa mencapai 70%', 'Jumlah siswa', 'Soal terlemah']));
+        d.cps.forEach(c => out.push(row([c.nama, c.jumlahSoal, c.bobot, c.rata, kategoriCp(c.rata)[0], c.tercapai, c.n, c.lemah.map(x => 'no.' + x.no + ' (' + fmtPct(x.p) + ')').join('; ')])));
+        out.push(''); out.push(row(['Nama', 'Kelas', 'NISN', 'Nilai'].concat(d.cps.map(c => c.nama)).concat(['Perlu penguatan'])));
+        d.siswa.forEach(x => out.push(row([x.nama, x.kelas, x.nisn, x.nilai].concat(d.cps.map(c => x.cp[c.nama] === undefined ? '' : x.cp[c.nama])).concat([d.cps.filter(c => x.cp[c.nama] !== undefined && x.cp[c.nama] < 70).map(c => c.nama).join('; ')]))));
+        out.push(''); out.push(row(['Saran tindak lanjut'])); cpSaranKelas(d).forEach(t => out.push(row([t])));
+      } else {
+        const L = cpLaporan; nama = 'Laporan_CP_' + L.nama;
+        out.push(row(['LAPORAN CAPAIAN PEMBELAJARAN SISWA', L.nama, 'NISN ' + L.nisn]));
+        out.push(row(['Mapel', 'Nilai', 'CP', 'Skor (%)', 'Kategori']));
+        L.hasil.forEach(it => { const r = cpRingkasMapel(it); if (r.status) out.push(row([it.nm, r.status, '', '', ''])); else r.cp.forEach(c => out.push(row([it.nm, r.nilai, c.nama, c.v === undefined ? '' : c.v, kategoriCp(c.v)[0]]))); });
+      }
+      const blob = new Blob(['\ufeff' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nama.replace(/[^A-Za-z0-9]+/g, '_') + '.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    function unduhCpPdf() {
+      if (!cpSiap()) return;
+      if (!window.jspdf) { alert('Pustaka PDF belum termuat. Periksa koneksi internet lalu coba lagi.'); return; }
+      const doc = new window.jspdf.jsPDF({ orientation: 'landscape' });
+      let nama;
+      if (cpMode === 'mapel') {
+        const d = cpData; nama = 'Analisis_CP_' + cpMeta;
+        doc.setFontSize(13); doc.text('Analisis Capaian Pembelajaran - ' + cpMeta + ' (' + d.n + ' siswa)', 14, 14);
+        doc.autoTable({ startY: 20, head: [['CP', 'Soal', 'Rata-rata', 'Kategori', 'Mencapai 70%', 'Soal terlemah']],
+          body: d.cps.map(c => [c.nama, c.jumlahSoal, fmtNum(c.rata) + '%', kategoriCp(c.rata)[0], c.tercapai + ' / ' + c.n, c.lemah.map(x => 'no.' + x.no).join(', ')]), styles: { fontSize: 8 } });
+        doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, head: [['Nama', 'Kelas', 'Nilai'].concat(d.cps.map((c, i) => 'CP' + (i + 1))).concat(['Perlu penguatan'])],
+          body: d.siswa.map(x => [x.nama, x.kelas, fmtNum(x.nilai)].concat(d.cps.map(c => x.cp[c.nama] === undefined ? '-' : fmtNum(x.cp[c.nama]) + '%')).concat([d.cps.map((c, i) => (x.cp[c.nama] !== undefined && x.cp[c.nama] < 70) ? 'CP' + (i + 1) : '').filter(Boolean).join(', ')])), styles: { fontSize: 8 } });
+        doc.setFontSize(9);
+        let y = doc.lastAutoTable.finalY + 8; if (y > 190) { doc.addPage(); y = 14; }
+        doc.text('Keterangan: ' + d.cps.map((c, i) => 'CP' + (i + 1) + ' = ' + c.nama).join(' | '), 14, y, { maxWidth: 270 }); y += 10;
+        doc.text('Saran tindak lanjut:', 14, y); y += 5;
+        cpSaranKelas(d).forEach(t => { const ln = doc.splitTextToSize('- ' + t, 270); if (y + ln.length * 4 > 195) { doc.addPage(); y = 14; } doc.text(ln, 14, y); y += ln.length * 4 + 1; });
+      } else {
+        const L = cpLaporan; nama = 'Laporan_CP_' + L.nama;
+        doc.setFontSize(13); doc.text('Laporan Capaian Pembelajaran - ' + L.nama + ' (NISN ' + L.nisn + ')', 14, 14);
+        const body = [];
+        L.hasil.forEach(it => { const r = cpRingkasMapel(it); if (r.status) body.push([it.nm, r.status, '', '', '']); else r.cp.forEach(c => body.push([it.nm, fmtNum(r.nilai), c.nama, c.v === undefined ? '-' : fmtNum(c.v) + '%', kategoriCp(c.v)[0]])); });
+        doc.autoTable({ startY: 20, head: [['Mapel', 'Nilai', 'CP', 'Skor', 'Kategori']], body: body, styles: { fontSize: 8 } });
+      }
+      doc.save(nama.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf');
     }
 
     let akunCache = [];

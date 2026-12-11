@@ -479,6 +479,7 @@
               <div class="flex gap-2">
                 <button type="button" id="cp-mode-mapel" onclick="setCpMode('mapel')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-indigo-600 text-white">Per Mapel (Kelas)</button>
                 <button type="button" id="cp-mode-siswa" onclick="setCpMode('siswa')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-600">Per Siswa (Semua Mapel)</button>
+                <button type="button" id="cp-mode-rem" onclick="setCpMode('rem')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer bg-slate-100 text-slate-600">Hasil Remedial</button>
               </div>
             </div>
             <div id="cp-box-mapel" class="flex gap-2 flex-wrap">
@@ -495,6 +496,14 @@
               </select>
               <select id="cp-s-siswa" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold min-w-[220px]"></select>
               <button type="button" onclick="loadLaporanSiswa()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer">Tampilkan Laporan Siswa</button>
+            </div>
+            <div id="cp-box-rem" class="hidden flex gap-2 flex-wrap">
+              <select id="cp-r-kelas" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold">
+                <option value="ALL">Semua Kelas</option><option value="6A">Kelas 6A</option><option value="6B">Kelas 6B</option><option value="6C">Kelas 6C</option>
+              </select>
+              <select id="cp-r-mapel" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold"><option value="PKN">Pendidikan Pancasila</option><option value="MTK">Matematika</option><option value="IPAS">IPAS</option><option value="BIN">Bahasa Indonesia</option><option value="SNB">Seni Budaya</option><option value="PJOK">Olahraga</option><option value="PAI">Agama</option><option value="KOD">Koding</option></select>
+              <button type="button" onclick="loadCpRem()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer">Tampilkan Analisis Remedial</button>
+              <span class="text-[11px] text-slate-500 self-center">Hanya siswa yang sudah menyelesaikan remedial pada mapel itu.</span>
             </div>
             <div class="flex gap-2">
               <button type="button" onclick="unduhCpCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer"><i class="fa-solid fa-file-csv"></i> CSV</button>
@@ -835,6 +844,7 @@
       loadProgress: (n, k) => rpc('cbt_load_progress', { p_nisn: n, p_kode: k, p_pass: MP[up(k)] || '' }),
       getAnalisisHasil: (k, m) => rpc('cbt_analisis', { p_admin: ADM, p_kelas: k, p_kode: m }),
       getAnalisisCp: (k, m, n) => rpc('cbt_analisis_cp', { p_admin: ADM, p_kelas: k, p_kode: m, p_nisn: n || '' }),
+      getAnalisisCpRemedial: (k, m, n) => rpc('cbt_analisis_cp_remedial', { p_admin: ADM, p_kelas: k, p_kode: m, p_nisn: n || '' }),
       getCpMapping: (m) => rpc('cbt_cp_get', { p_admin: ADM, p_kode: m }),
       saveCpMapping: (m, rows) => rpc('cbt_cp_save', { p_admin: ADM, p_kode: m, p_rows: rows }),
       addAkunSiswa: (n, nm, k) => rpc('cbt_admin_siswa_add', { p_admin: ADM, p_nisn: n, p_nama: nm, p_kelas: k }),
@@ -1930,11 +1940,12 @@
       cpMode = m;
       document.getElementById('cp-box-mapel').classList.toggle('hidden', m !== 'mapel');
       document.getElementById('cp-box-siswa').classList.toggle('hidden', m !== 'siswa');
+      document.getElementById('cp-box-rem').classList.toggle('hidden', m !== 'rem');
       document.getElementById('cp-atur').classList.add('hidden');
-      ['mapel', 'siswa'].forEach(x => {
+      ['mapel', 'siswa', 'rem'].forEach(x => {
         document.getElementById('cp-mode-' + x).className = 'px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ' + (x === m ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600');
       });
-      document.getElementById('cp-hasil').innerHTML = '<p class="text-xs text-slate-500">' + (m === 'mapel' ? 'Pilih kelas dan mata pelajaran, lalu klik "Tampilkan Analisis".' : 'Pilih kelas dan siswa, lalu klik "Tampilkan Laporan Siswa".') + '</p>';
+      document.getElementById('cp-hasil').innerHTML = '<p class="text-xs text-slate-500">' + (m === 'mapel' ? 'Pilih kelas dan mata pelajaran, lalu klik "Tampilkan Analisis".' : (m === 'rem' ? 'Pilih kelas dan mata pelajaran, lalu klik "Tampilkan Analisis Remedial".' : 'Pilih kelas dan siswa, lalu klik "Tampilkan Laporan Siswa".')) + '</p>';
       if (m === 'siswa') cpMuatDaftarSiswa();
     }
 
@@ -2013,7 +2024,9 @@
       for (const [kode, nm] of CP_MAPEL) {
         let d;
         try { d = await cpPanggil('ALL', kode, nisn); } catch (e) { d = { ok: false, message: String(e && e.message ? e.message : e) }; }
-        hasil.push({ kode: kode, nm: nm, d: d });
+        let rem = null;
+        if (d && d.ok && d.n > 0) { try { rem = await cpPanggilRem('ALL', kode, nisn); } catch (e) { rem = null; } }
+        hasil.push({ kode: kode, nm: nm, d: d, rem: rem });
       }
       cpLaporan = { nama: nama, nisn: nisn, hasil: hasil };
       renderLaporanSiswa();
@@ -2040,7 +2053,7 @@
         if (r.status) { h += '<p class="text-xs text-slate-400">' + escHtml(r.status) + '</p></div>'; return; }
         r.cp.forEach(c => {
           const k = kategoriCp(c.v);
-          h += '<div class="flex items-center gap-2 text-xs"><div class="flex-1 text-slate-700">' + escHtml(c.nama) + '</div><div class="w-12 text-right font-bold">' + (c.v === undefined ? '-' : fmtNum(c.v) + '%') + '</div><span class="px-2 py-0.5 rounded-full font-bold ' + k[1] + '">' + k[0] + '</span></div>';
+          h += '<div class="flex items-center gap-2 text-xs"><div class="flex-1 text-slate-700">' + escHtml(c.nama) + cpTeksRem(it, c.nama) + '</div><div class="w-12 text-right font-bold">' + (c.v === undefined ? '-' : fmtNum(c.v) + '%') + '</div><span class="px-2 py-0.5 rounded-full font-bold ' + k[1] + '">' + k[0] + '</span></div>';
         });
         h += '<div class="text-xs ' + (r.lemah.length ? 'text-rose-700' : 'text-emerald-700') + '">' + (r.lemah.length ? 'Perlu penguatan: ' + r.lemah.map(escHtml).join('; ') : 'Semua CP sudah tercapai.') + '</div></div>';
       });
@@ -2089,8 +2102,86 @@
         .saveCpMapping(mapel, rows);
     }
 
+    let cpRem = null, cpRemMeta = '';
+    const cpFmtSel = (a, r1, r2) => [a, r1, r2].filter(v => v !== null && v !== undefined).map(v => fmtNum(v) + '%').join(' > ');
+    const cpFmtNilai = n => ['k0', 'k1', 'k2'].filter(k => n[k] !== null && n[k] !== undefined).map(k => fmtNum(n[k])).join(' > ');
+
+    function cpPanggilRem(kelas, mapel, nisn) {
+      return new Promise((res, rej) => google.script.run.withSuccessHandler(res).withFailureHandler(rej).getAnalisisCpRemedial(kelas, mapel, nisn || ''));
+    }
+
+    function cpRemVals(it, nama) {
+      const rs = (it.rem && it.rem.ok && it.rem.n) ? it.rem.siswa[0] : null;
+      const c = rs && rs.cp[nama];
+      const v = k => (c && c[k] !== null && c[k] !== undefined) ? c[k] : '';
+      return [v('r1'), v('r2')];
+    }
+
+    function cpTeksRem(it, nama) {
+      const v = cpRemVals(it, nama);
+      if (v[0] === '' && v[1] === '') return '';
+      return '<div class="text-[10px] text-slate-500">Remedial: ' + (v[0] !== '' ? 'R1 ' + fmtNum(v[0]) + '%' : '') + (v[1] !== '' ? ' | R2 ' + fmtNum(v[1]) + '%' : '') + '</div>';
+    }
+
+    function cpSaranRem(d) {
+      const s = [];
+      const naik = [...d.cps].sort((a, b) => (b.rataTertinggi - b.rataAwal) - (a.rataTertinggi - a.rataAwal));
+      if (naik.length) s.push('Peningkatan terbesar ada pada "' + naik[0].nama + '" (rata-rata ' + fmtNum(naik[0].rataAwal) + '% menjadi ' + fmtNum(naik[0].rataTertinggi) + '% pada skor terbaik).');
+      d.cps.filter(c => c.rataTertinggi < 70).forEach(c => s.push('Setelah remedial, CP "' + c.nama + '" masih di bawah 70% (' + fmtNum(c.rataTertinggi) + '%): tinjau cara membahas materi ini, tidak cukup hanya mengulang soal.'));
+      const masih = d.siswa.filter(x => d.cps.some(c => x.cp[c.nama] && x.cp[c.nama].mx < 70));
+      if (masih.length) s.push(masih.length + ' siswa masih di bawah 70% pada sedikitnya satu CP setelah remedial dan perlu pendampingan: ' + masih.slice(0, 8).map(x => x.nama).join(', ') + (masih.length > 8 ? ', dan lainnya' : '') + '.');
+      const turun = d.siswa.filter(x => d.cps.some(c => { const e = x.cp[c.nama]; return e && ((e.r1 !== null && e.r1 !== undefined && e.r1 < e.a) || (e.r2 !== null && e.r2 !== undefined && e.r2 < e.a)); })).length;
+      if (turun) s.push(turun + ' siswa memiliki skor remedial lebih rendah daripada ujian pertama pada sedikitnya satu CP (nilai pertama tetap tersimpan).');
+      s.push('Catatan: soal remedial sama dengan ujian pertama, sehingga kenaikan bisa sebagian berasal dari ingatan jawaban. CP yang tetap rendah setelah remedial adalah petunjuk yang lebih kuat tentang materi yang sulit.');
+      if (d.tanpaCp && d.tanpaCp.length) s.push('Soal nomor ' + d.tanpaCp.join(', ') + ' belum dipetakan ke CP mana pun (atur lewat "Atur CP" pada mode Per Mapel).');
+      return s;
+    }
+
+    function loadCpRem() {
+      const kelas = document.getElementById('cp-r-kelas').value;
+      const mapel = document.getElementById('cp-r-mapel').value;
+      const box = document.getElementById('cp-hasil');
+      cpRem = null;
+      cpRemMeta = (kelas === 'ALL' ? 'Semua Kelas' : 'Kelas ' + kelas) + ' - ' + mapel;
+      box.innerHTML = '<p class="text-xs text-slate-500">Memproses analisis remedial, mohon tunggu...</p>';
+      cpPanggilRem(kelas, mapel, '').then(function(d) { cpRem = d; renderCpRem(); })
+        .catch(function(e) { box.innerHTML = '<p class="text-xs text-rose-600">Gagal memuat analisis: ' + escHtml(e && e.message ? e.message : e) + '</p>'; });
+    }
+
+    function renderCpRem() {
+      const d = cpRem, box = document.getElementById('cp-hasil');
+      if (!d || d.ok === false) { box.innerHTML = '<p class="text-xs text-rose-600">' + escHtml((d && d.message) || 'Data tidak tersedia.') + '</p>'; return; }
+      if (d.belumDipetakan) { box.innerHTML = '<p class="text-xs text-amber-700">Mapel ini belum punya pemetaan CP. Atur dulu lewat mode "Per Mapel" > "Atur CP".</p>'; return; }
+      if (!d.n) { box.innerHTML = '<p class="text-xs text-slate-500">Belum ada siswa yang menyelesaikan remedial pada pilihan ini.</p>'; return; }
+      let h = '<h4 class="text-sm font-bold text-slate-700">' + escHtml(cpRemMeta) + ' - hasil remedial (' + d.n + ' siswa)</h4><div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">';
+      d.cps.forEach(c => {
+        const sel = c.rataTertinggi - c.rataAwal;
+        const k = kategoriCp(c.rataTertinggi);
+        h += '<div class="border border-slate-200 rounded-xl p-3 space-y-1"><div class="font-bold text-slate-800 text-sm">' + escHtml(c.nama) + '</div>'
+          + '<div class="text-xs text-slate-600">Ujian pertama: <b>' + fmtNum(c.rataAwal) + '%</b></div>'
+          + '<div class="text-xs text-slate-600">Remedial 1: <b>' + (c.n1 ? fmtNum(c.rataR1) + '%' : '-') + '</b>' + (c.n1 ? ' (' + c.n1 + ' siswa)' : '') + '</div>'
+          + '<div class="text-xs text-slate-600">Remedial 2: <b>' + (c.n2 ? fmtNum(c.rataR2) + '%' : '-') + '</b>' + (c.n2 ? ' (' + c.n2 + ' siswa)' : '') + '</div>'
+          + '<div class="flex items-center justify-between pt-1"><div class="text-sm font-bold ' + (sel >= 0 ? 'text-emerald-600' : 'text-rose-600') + '">' + (sel >= 0 ? '+' : '') + fmtNum(sel) + ' poin</div><span class="px-2 py-0.5 rounded-full text-xs font-bold ' + k[1] + '">Terbaik: ' + fmtNum(c.rataTertinggi) + '% (' + k[0] + ')</span></div>'
+          + '<div class="text-xs text-slate-600">Mencapai 70% ke atas: ' + c.tercapaiAwal + ' > <b>' + c.tercapaiAkhir + '</b> dari ' + c.n + ' siswa</div></div>';
+      });
+      h += '</div><div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3"><div class="text-xs font-bold text-indigo-800 mb-1">Saran Tindak Lanjut</div><ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">'
+        + cpSaranRem(d).map(x => '<li>' + escHtml(x) + '</li>').join('') + '</ul></div>';
+      h += '<div><h4 class="text-xs font-bold text-slate-700 mb-1">Capaian Tiap Siswa (awal > remedial 1 > remedial 2)</h4><p class="text-[11px] text-slate-500 mb-2">' + d.cps.map((c, i) => 'CP' + (i + 1) + ' = ' + escHtml(c.nama)).join(' | ') + '</p>'
+        + '<div class="overflow-x-auto"><table class="w-full text-xs text-left text-slate-600"><thead class="text-slate-700 uppercase bg-slate-100"><tr><th class="px-2 py-2">Nama</th><th class="px-2 py-2">Kelas</th><th class="px-2 py-2 text-center">Nilai</th>'
+        + d.cps.map((c, i) => '<th class="px-2 py-2 text-center" title="' + escHtml(c.nama) + '">CP' + (i + 1) + '</th>').join('') + '<th class="px-2 py-2">Masih &lt; 70%</th></tr></thead><tbody class="divide-y divide-slate-100">';
+      d.siswa.forEach(x => {
+        const masih = d.cps.map((c, i) => (x.cp[c.nama] && x.cp[c.nama].mx < 70) ? 'CP' + (i + 1) : '').filter(Boolean).join(', ');
+        h += '<tr><td class="px-2 py-2 font-medium text-slate-800">' + escHtml(x.nama) + '</td><td class="px-2 py-2">' + escHtml(x.kelas) + '</td><td class="px-2 py-2 text-center font-bold whitespace-nowrap">' + cpFmtNilai(x.nilai) + '</td>'
+          + d.cps.map(c => { const e = x.cp[c.nama]; return '<td class="px-2 py-2 text-center font-bold whitespace-nowrap ' + (e ? kategoriCp(e.mx)[2] : '') + '">' + (e ? cpFmtSel(e.a, e.r1, e.r2) : '-') + '</td>'; }).join('')
+          + '<td class="px-2 py-2 text-rose-700">' + (masih || '-') + '</td></tr>';
+      });
+      h += '</tbody></table></div><p class="text-[11px] text-slate-500 mt-2">Warna sel mengikuti skor tertinggi siswa pada CP itu: hijau 85% ke atas, biru 70-84%, kuning 55-69%, merah di bawah 55%.</p></div>';
+      box.innerHTML = h;
+    }
+
     function cpSiap() {
       if (cpMode === 'mapel' && (!cpData || !cpData.ok || !cpData.n || !cpData.cps)) { alert('Tampilkan analisis terlebih dahulu (pastikan ada datanya).'); return false; }
+      if (cpMode === 'rem' && (!cpRem || !cpRem.ok || !cpRem.n || !cpRem.cps)) { alert('Tampilkan analisis remedial terlebih dahulu (pastikan ada siswa yang sudah remedial).'); return false; }
       if (cpMode === 'siswa' && !cpLaporan) { alert('Tampilkan laporan siswa terlebih dahulu.'); return false; }
       return true;
     }
@@ -2108,11 +2199,20 @@
         out.push(''); out.push(row(['Nama', 'Kelas', 'NISN', 'Nilai'].concat(d.cps.map(c => c.nama)).concat(['Perlu penguatan'])));
         d.siswa.forEach(x => out.push(row([x.nama, x.kelas, x.nisn, x.nilai].concat(d.cps.map(c => x.cp[c.nama] === undefined ? '' : x.cp[c.nama])).concat([d.cps.filter(c => x.cp[c.nama] !== undefined && x.cp[c.nama] < 70).map(c => c.nama).join('; ')]))));
         out.push(''); out.push(row(['Saran tindak lanjut'])); cpSaranKelas(d).forEach(t => out.push(row([t])));
+      } else if (cpMode === 'rem') {
+        const d = cpRem; nama = 'Analisis_CP_Remedial_' + cpRemMeta;
+        out.push(row(['ANALISIS CP HASIL REMEDIAL', cpRemMeta, d.n + ' siswa remedial']));
+        out.push(row(['CP', 'Jumlah soal', 'Siswa remedial', 'Awal (%)', 'Remedial 1 (%)', 'Remedial 2 (%)', 'Skor tertinggi (%)', 'Mencapai 70% sebelum', 'Mencapai 70% sesudah']));
+        d.cps.forEach(c => out.push(row([c.nama, c.jumlahSoal, c.n, c.rataAwal, c.rataR1, c.rataR2, c.rataTertinggi, c.tercapaiAwal, c.tercapaiAkhir])));
+        out.push('');
+        out.push(row(['Nama', 'Kelas', 'NISN', 'Nilai awal', 'Nilai R1', 'Nilai R2'].concat(d.cps.map(c => c.nama + ' (awal / R1 / R2)'))));
+        d.siswa.forEach(x => out.push(row([x.nama, x.kelas, x.nisn, x.nilai.k0, x.nilai.k1, x.nilai.k2].concat(d.cps.map(c => { const e = x.cp[c.nama]; return e ? [e.a, e.r1, e.r2].map(v => (v === null || v === undefined) ? '-' : v).join(' / ') : ''; })))));
+        out.push(''); out.push(row(['Saran tindak lanjut'])); cpSaranRem(d).forEach(t => out.push(row([t])));
       } else {
         const L = cpLaporan; nama = 'Laporan_CP_' + L.nama;
         out.push(row(['LAPORAN CAPAIAN PEMBELAJARAN SISWA', L.nama, 'NISN ' + L.nisn]));
-        out.push(row(['Mapel', 'Nilai', 'CP', 'Skor (%)', 'Kategori']));
-        L.hasil.forEach(it => { const r = cpRingkasMapel(it); if (r.status) out.push(row([it.nm, r.status, '', '', ''])); else r.cp.forEach(c => out.push(row([it.nm, r.nilai, c.nama, c.v === undefined ? '' : c.v, kategoriCp(c.v)[0]]))); });
+        out.push(row(['Mapel', 'Nilai', 'CP', 'Skor (%)', 'Kategori', 'Remedial 1 (%)', 'Remedial 2 (%)']));
+        L.hasil.forEach(it => { const r = cpRingkasMapel(it); if (r.status) out.push(row([it.nm, r.status, '', '', ''])); else r.cp.forEach(c => out.push(row([it.nm, r.nilai, c.nama, c.v === undefined ? '' : c.v, kategoriCp(c.v)[0]].concat(cpRemVals(it, c.nama))))); });
       }
       const blob = new Blob(['\ufeff' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -2138,12 +2238,24 @@
         doc.text('Keterangan: ' + d.cps.map((c, i) => 'CP' + (i + 1) + ' = ' + c.nama).join(' | '), 14, y, { maxWidth: 270 }); y += 10;
         doc.text('Saran tindak lanjut:', 14, y); y += 5;
         cpSaranKelas(d).forEach(t => { const ln = doc.splitTextToSize('- ' + t, 270); if (y + ln.length * 4 > 195) { doc.addPage(); y = 14; } doc.text(ln, 14, y); y += ln.length * 4 + 1; });
+      } else if (cpMode === 'rem') {
+        const d = cpRem; nama = 'Analisis_CP_Remedial_' + cpRemMeta;
+        doc.setFontSize(13); doc.text('Analisis CP Hasil Remedial - ' + cpRemMeta + ' (' + d.n + ' siswa remedial)', 14, 14);
+        doc.autoTable({ startY: 20, head: [['CP', 'Soal', 'Awal', 'Remedial 1', 'Remedial 2', 'Tertinggi', 'Mencapai 70% (sebelum > sesudah)']],
+          body: d.cps.map(c => [c.nama, c.jumlahSoal, fmtNum(c.rataAwal) + '%', c.n1 ? fmtNum(c.rataR1) + '%' : '-', c.n2 ? fmtNum(c.rataR2) + '%' : '-', fmtNum(c.rataTertinggi) + '%', c.tercapaiAwal + ' > ' + c.tercapaiAkhir + ' dari ' + c.n]), styles: { fontSize: 8 } });
+        doc.autoTable({ startY: doc.lastAutoTable.finalY + 6, head: [['Nama', 'Kelas', 'Nilai (awal > R1 > R2)'].concat(d.cps.map((c, i) => 'CP' + (i + 1)))],
+          body: d.siswa.map(x => [x.nama, x.kelas, cpFmtNilai(x.nilai)].concat(d.cps.map(c => { const e = x.cp[c.nama]; return e ? cpFmtSel(e.a, e.r1, e.r2) : '-'; }))), styles: { fontSize: 8 } });
+        doc.setFontSize(9);
+        let y = doc.lastAutoTable.finalY + 8; if (y > 190) { doc.addPage(); y = 14; }
+        doc.text('Keterangan: ' + d.cps.map((c, i) => 'CP' + (i + 1) + ' = ' + c.nama).join(' | '), 14, y, { maxWidth: 270 }); y += 10;
+        doc.text('Saran tindak lanjut:', 14, y); y += 5;
+        cpSaranRem(d).forEach(t => { const ln = doc.splitTextToSize('- ' + t, 270); if (y + ln.length * 4 > 195) { doc.addPage(); y = 14; } doc.text(ln, 14, y); y += ln.length * 4 + 1; });
       } else {
         const L = cpLaporan; nama = 'Laporan_CP_' + L.nama;
         doc.setFontSize(13); doc.text('Laporan Capaian Pembelajaran - ' + L.nama + ' (NISN ' + L.nisn + ')', 14, 14);
         const body = [];
-        L.hasil.forEach(it => { const r = cpRingkasMapel(it); if (r.status) body.push([it.nm, r.status, '', '', '']); else r.cp.forEach(c => body.push([it.nm, fmtNum(r.nilai), c.nama, c.v === undefined ? '-' : fmtNum(c.v) + '%', kategoriCp(c.v)[0]])); });
-        doc.autoTable({ startY: 20, head: [['Mapel', 'Nilai', 'CP', 'Skor', 'Kategori']], body: body, styles: { fontSize: 8 } });
+        L.hasil.forEach(it => { const r = cpRingkasMapel(it); if (r.status) body.push([it.nm, r.status, '', '', '']); else r.cp.forEach(c => body.push([it.nm, fmtNum(r.nilai), c.nama, c.v === undefined ? '-' : fmtNum(c.v) + '%', kategoriCp(c.v)[0]].concat(cpRemVals(it, c.nama).map(v => v === '' ? '-' : fmtNum(v) + '%')))); });
+        doc.autoTable({ startY: 20, head: [['Mapel', 'Nilai', 'CP', 'Skor', 'Kategori', 'Remedial 1', 'Remedial 2']], body: body, styles: { fontSize: 8 } });
       }
       doc.save(nama.replace(/[^A-Za-z0-9]+/g, '_') + '.pdf');
     }
